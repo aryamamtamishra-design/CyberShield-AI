@@ -5,35 +5,43 @@ import json
 from datetime import datetime, timezone
 from engine import ROOT, load_model, scan
 st.set_page_config(page_title='CyberShield AI',page_icon='🛡️',layout='wide')
-st.markdown('''<style>
-.block-container{max-width:1280px;padding-top:2.2rem;padding-bottom:3rem} [data-testid="stMetric"]{background:#131e30;border:1px solid #26364c;border-radius:14px;padding:18px} [data-testid="stSidebar"]{border-right:1px solid #26364c} .hero{padding:24px 28px;border:1px solid #26465c;border-radius:18px;background:linear-gradient(110deg,#102b40,#131e30);margin-bottom:24px} .hero h1{margin:0;font-size:2.1rem;color:#f1f5f9} .hero p{color:#a5c4d8;margin:8px 0 0} .eyebrow{color:#67e8f9;font-size:.75rem;letter-spacing:.18em;font-weight:700} div.stButton>button{border-radius:10px} .block-container{max-width:1200px;padding-top:4.5rem}
-.hero{position:relative;overflow:hidden;padding:28px 32px;background:radial-gradient(circle at 90% 40%,#105668,transparent 33%),linear-gradient(110deg,#102538,#0d192b);border-color:#234555}
-.hero:after{content:'';position:absolute;width:265px;height:265px;right:-20px;top:-55px;background:repeating-radial-gradient(circle,transparent 0 20px,#70e9fc33 21px 22px),conic-gradient(transparent 70%,#4bf6d044 99%,transparent);border-radius:50%}
-.hero h1,.hero p,.eyebrow{position:relative;z-index:1;max-width:78%}
-.eyebrow{color:#5ae0ce}
-.standby,.verdict{background:#101d30;border:1px solid #253a54;border-radius:18px;padding:20px}
-.standby{text-align:center;padding:38px 18px}.standby p{color:#a6bad2;font-size:.92rem;margin:8px auto}
-.radar{width:146px;height:146px;border-radius:50%;margin:0 auto 23px;border:1px solid #328e9b;background:radial-gradient(circle at 73% 34%,#95ffec 0 3px,transparent 4px),radial-gradient(circle at 36% 69%,#38bdf8 0 2px,transparent 3px),repeating-radial-gradient(circle,#3dbfb644 0 1px,transparent 2px 18px),conic-gradient(from 45deg,transparent 0 70%,#39dfcd77);box-shadow:0 0 35px #10cbc31c}
-.verdict{border-left:4px solid var(--tone)}.verdict div{font-size:1.45rem;font-weight:650;color:var(--tone)}.verdict small{color:#b9cde1;letter-spacing:.14em}
-.verdict b,.track strong{float:right}.track{font-size:.92rem}.track>div{margin-top:5px;background:#233248;border-radius:8px;overflow:hidden}.track>div>div{height:7px;border-radius:8px}
-@media(max-width:760px){.hero:after{display:none}.hero{padding:18px}.hero p,.hero h1,.eyebrow{max-width:100%}.hero h1{font-size:1.7rem}}
-</style>''',unsafe_allow_html=True)
+from html import escape
+st.markdown('<style>'+(ROOT/'theme.css').read_text()+'</style>',unsafe_allow_html=True)
+ss=st.session_state
+ss.setdefault('history',[])
+ss.setdefault('page','Overview')
+page=ss.page
+
+def go(name):
+    ss.page=name
+
+def hero(title,subtitle):
+    art="""<svg class="art" viewBox="0 0 260 220" aria-hidden="true">
+    <defs><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#c4fff4"/><stop offset=".4" stop-color="#639def"/><stop offset="1" stop-color="#9664ff"/></linearGradient></defs>
+    <g class="orbit" fill="none" stroke="#90baff" stroke-opacity=".35">
+    <circle cx="130" cy="110" r="78"/><circle cx="130" cy="110" r="102" stroke-dasharray="3 7"/>
+    <circle cx="208" cy="110" r="5" fill="#7affdf"/><circle cx="28" cy="110" r="3" fill="white"/></g>
+    <ellipse cx="130" cy="110" rx="125" ry="37" stroke="#80fff2" stroke-opacity=".48" fill="none" transform="rotate(-24 130 110)"/>
+    <path d="M130 46L185 68V105Q185 148 130 178Q75 148 75 105V68Z" fill="#47349b" transform="translate(6 4)"/>
+    <path d="M130 46L185 68V105Q185 148 130 178Q75 148 75 105V68Z" fill="url(#glass)" stroke="#cbfff5" stroke-width="2"/>
+    <path d="M130 59L173 77V105Q173 139 130 164Q87 139 87 105V77Z" fill="#192759"/>
+    <path d="M130 59L173 77V105Q173 139 130 164Z" fill="#313982"/>
+    <path d="M109 108L124 123L153 91" fill="none" stroke="#82ffe1" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/></svg>"""
+    st.markdown(f'<div class="hero"><small>CYBERSHIELD AI &nbsp; / &nbsp; {page.upper()}</small><h1>{title}</h1><p>{subtitle}</p>{art}</div>',unsafe_allow_html=True)
+
+def tiles(items):
+    body=''.join(f'<div><span>{i:02}</span><small>{escape(k)}</small><b>{escape(str(v))}</b></div>' for i,(k,v) in enumerate(items,1))
+    st.markdown(f'<div class="tiles">{body}</div>',unsafe_allow_html=True)
+
+def choose(label,values,key):
+    return st.segmented_control(label,values,default=values[0],key=key) or values[0]
 @st.cache_resource
 def model(): return load_model()
 @st.cache_data
 def metadata(): return json.loads((ROOT/'metrics.json').read_text()),json.loads((ROOT/'report.json').read_text())
 m,r=metadata(); t=m['test_report']; colors={'ham':'#34d399','spam':'#fbbf24','smishing':'#fb7185'}
-if 'history' not in st.session_state: st.session_state.history=[]
-with st.sidebar:
-    st.title('🛡️ CyberShield AI'); st.caption('SMS SCREENING / v1.1')
-    page=st.radio('Workspace',['Overview','Message scanner','Compare messages','Threat analysis','Model analytics','Dataset insights','Scan history','About project'],label_visibility='collapsed')
-    st.divider(); st.caption('TF-IDF  /  LOGISTIC REGRESSION'); st.caption('Arya Mishra · Research prototype')
-def hero(title,subtitle):
-    st.markdown(f'<div class="hero"><div class="eyebrow">CYBERSHIELD AI  /  SMS ANALYSIS</div><h1>{title}</h1><p>{subtitle}</p></div>',unsafe_allow_html=True)
 def chart(fig):
     fig.update_layout(template='plotly_dark',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=10,r=10,t=35,b=10),font=dict(color='#cbd5e1')); st.plotly_chart(fig,use_container_width=True)
-def distribution():
-    d=pd.DataFrame(list(r['cleaned_counts'].items()),columns=['Class','Messages']); chart(px.pie(d,names='Class',values='Messages',hole=.65,color='Class',color_discrete_map=colors))
 examples = {
     'College plans': 'Can we meet at college tomorrow at 10?',
     'Prize offer': 'Free entry to win a prize! Text WIN to 80000 now',
@@ -58,6 +66,7 @@ def record():
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
     ss.latest=out
+    ss.source=ss.message
     ss.history.append(row)
     ss.history=ss.history[-100:]
 
@@ -66,9 +75,10 @@ def demo(value):
     record()
 
 def clear():
-    for k in ('message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
+    ss.pop("filter",None)
 
 def scores(out):
     label=out['label']
@@ -106,42 +116,49 @@ def evidence(out):
         st.caption('The report excludes message text and extracted words.')
 
 with st.sidebar:
-    st.caption(f"{len(ss.history)} recent scans in this session")
-    st.button('Clear session data',on_click=clear,use_container_width=True)
+    st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+        st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
+        for name,icon in links:
+            st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
+    st.divider()
+    st.caption(f'Arya Mishra  ·  v1.2  ·  {len(ss.history)} recent scans')
+    st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
+
 if page in ['Overview','Message scanner']:
-    hero('SMS threat scanner' if page=='Overview' else page,'Screen an English SMS for spam or phishing. Try a fictional example first.')
-    left,right=st.columns([1.17,1],gap='large')
-    with left:
+    hero('SMS threat scanner' if page=='Overview' else page,'Check an English message for spam or phishing and explore the signals behind its score.')
+    if page=='Overview':
+        tiles([('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Test messages','870')])
+    left,right=st.columns([1.12,1])
+    with left, st.container(key='compose'):
         st.subheader('Scan a message')
-        st.caption('Choose an example to run a scan instantly.')
+        st.caption('Try a fictional example or paste a redacted SMS.')
         for col,(key,value) in zip(st.columns(3),examples.items()):
             col.button(key,on_click=demo,args=(value,),use_container_width=True)
-        st.text_area('Message to analyse',key='message',height=130,max_chars=10000,placeholder='Paste a redacted SMS here…',on_change=lambda: ss.pop('latest',None))
-        st.button('Analyse message',type='primary',on_click=record,use_container_width=True)
-        st.caption('Processed on this server. Remove real OTPs, account numbers and personal details first.')
+        st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter an English SMS here…',on_change=lambda: ss.pop('latest',None))
+        st.button('Analyse message',icon=':material/radar:',type='primary',on_click=record,use_container_width=True)
+        st.caption('Server-side scan. Remove real OTPs, numbers and personal details.')
         if ss.get('issue'): st.warning(ss.issue)
-    with right:
+    with right, st.container(key='output'):
         st.subheader('Scan result')
         if 'latest' in ss: scores(ss.latest)
         else:
-            st.markdown("""<div class="standby"><div class="radar"></div><b>Ready to scan</b>
-            <p>Your prediction and class scores will appear here.</p></div>""",unsafe_allow_html=True)
+            st.markdown('<div class="standby"><div class="radar"></div><b>Ready to scan</b>Choose Bank alert to see a phishing example.</div>',unsafe_allow_html=True)
     if 'latest' in ss:
         with st.expander('Why this result?  ·  Warning indicators and report',expanded=True):
             evidence(ss.latest)
-    if page=='Overview':
-        st.divider()
-        st.subheader('Model performance')
-        st.caption('Held-out test set of 870 messages. The model identified 68 of 79 phishing messages.')
-        for c,(label,value) in zip(st.columns(4),[('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Cleaned corpus',f"{r['cleaned']:,}")]): c.metric(label,value)
+    elif page=='Overview':
+        st.subheader('Explore the model')
+        for c,(label,dest) in zip(st.columns(3),[('Compare two messages','Compare messages'),('Explore prediction errors','Model analytics'),('Inspect training data','Dataset insights')]):
+            c.button(label+'  ↗',use_container_width=True,on_click=go,args=(dest,))
 elif page=='Compare messages':
     hero(page,'Edit two examples to see how wording affects the same trained classifier.')
     st.caption('Use fictional or redacted messages. Comparisons stay out of scan history.')
-    with st.form('compare'):
+    with st.container(key='play'):
         a,b=st.columns(2)
-        first=a.text_area('Message A',examples['College plans'],key='left_sms',max_chars=10000)
-        second=b.text_area('Message B',examples['Bank alert'],key='right_sms',max_chars=10000)
-        if st.form_submit_button('Compare messages',type='primary'):
+        first=a.text_area('Message A',examples['College plans'],key='left_sms',on_change=lambda:ss.pop('comparison',None),max_chars=10000)
+        second=b.text_area('Message B',examples['Bank alert'],key='right_sms',on_change=lambda:ss.pop('comparison',None),max_chars=10000)
+        if st.button('Compare scores',type='primary',key='compare_now'):
             ss.pop('comparison',None)
             if first.strip() and second.strip(): ss.comparison=[classify(first),classify(second)]
             else: st.warning('Fill in both messages.')
@@ -157,28 +174,108 @@ elif page=='Compare messages':
                 st.write('Rule matches')
                 st.caption(' · '.join(out['warnings']) or 'None')
 elif page=='Threat analysis':
-    hero('Threat analysis','Inspect the latest scan and the evidence behind it.')
-    if 'latest' in ss:
-        scores(ss.latest)
-        evidence(ss.latest)
-    else: st.info('Run a scan from Overview or Message scanner first.')
-elif page=='Model analytics':
-    hero('Model analytics','Measured validation and held-out test performance.')
-    d=pd.DataFrame(m['validation_best']); chart(px.bar(d,x='model',y=['accuracy','macro_f1','smishing_recall'],barmode='group')); st.caption('Validation results; model selected by macro F1.')
-    chart(px.imshow(m['confusion_matrix'],x=m['labels'],y=m['labels'],text_auto=True,labels={'x':'Predicted','y':'Actual'},color_continuous_scale='Blues'))
-    st.dataframe(pd.DataFrame({k:t[k] for k in m['labels']}).T,use_container_width=True); st.caption('Held-out test set: 870 messages. Near-duplicate leakage not independently audited.')
-elif page=='Dataset insights':
-    hero('Dataset insights','Data cleaning, class balance and feature extraction.')
-    distribution(); st.dataframe(pd.DataFrame({'Raw':r['raw_counts'],'Cleaned':r['cleaned_counts'],'Mean words':r['mean_words']}),use_container_width=True); st.metric('TF-IDF features',r['features']); st.dataframe(pd.DataFrame({k:v['classes'] for k,v in r['splits'].items()}),use_container_width=True)
-elif page=='Scan history':
-    hero('Scan history','Last 100 scans in this session. History excludes message text.')
-    d=pd.DataFrame(st.session_state.history)
-    if d.empty: st.info('No scans yet.')
+    hero('What changed the prediction?','Remove one influential term from a copy of the last scan and run the model again.')
+    if 'latest' not in ss:
+        st.info('Scan a message first, or load a fictional example here.')
+        st.button('Analyse bank example',on_click=demo,args=(examples['Bank alert'],),type='primary')
     else:
-        selected=st.multiselect('Filter class',list(colors)+['unclassified'],default=list(colors)+['unclassified']); d=d[d['class'].isin(selected)]; st.dataframe(d,use_container_width=True); st.download_button('Export CSV',d.to_csv(index=False),'scan_history.csv','text/csv')
+        out=ss.latest
+        if out['features']:
+            term=st.selectbox('Term to remove',[k for k,v in out['features']])
+            import re
+            pattern=r'(?u)\b'+r'\W+'.join(map(re.escape,term.split()))+r'\b'
+            edited=re.sub(pattern,' ',ss.source,flags=re.I).strip()
+            st.caption('This removes all matching occurrences. It can also change neighbouring word pairs and TF-IDF weights.')
+            if edited and edited!=ss.source:
+                revised=classify(edited)
+                a,b=st.columns(2)
+                with a:
+                    st.subheader('Original')
+                    scores(out)
+                with b:
+                    st.subheader('Without selected term')
+                    scores(revised)
+                if revised['probabilities']:
+                    key=out['label']
+                    change=100*(revised['probabilities'][key]-out['probabilities'][key])
+                    st.info(f'{names[key]} score change  {change:+.1f} percentage points')
+            else:
+                st.info('Choose another term. A comparison needs some remaining text.')
+        else: scores(out)
+        evidence(out)
+
+elif page=='Model analytics':
+    hero('Model analytics','Compare validation results or inspect the 25 errors from the held-out test set.')
+    view=choose('Explore',['Test errors','Compare models','Class performance'],'analysis_view')
+    if view=='Test errors':
+        focus=st.selectbox('Actual message type',['smishing','spam','ham'],format_func=names.get)
+        i=m['labels'].index(focus)
+        row=m['confusion_matrix'][i]
+        tiles([('Actual messages',sum(row)),('Correct',row[i]),('Missed',sum(row)-row[i]),('Recall',f'{row[i]/sum(row):.1%}')])
+        st.write('**Predictions for this class**')
+        chart(px.bar(x=[names[k] for k in m['labels']],y=row,text=row,labels={'x':'Predicted class','y':'Messages'},color_discrete_sequence=['#78e8d3']).update_layout(height=280))
+        with st.expander('Full confusion matrix'):
+            chart(px.imshow(m['confusion_matrix'],x=m['labels'],y=m['labels'],text_auto=True,labels={'x':'Predicted','y':'Actual'},color_continuous_scale='Blues'))
+    elif view=='Compare models':
+        options={'Macro F1':'macro_f1','Accuracy':'accuracy','Phishing recall':'smishing_recall'}
+        metric=choose('Validation metric',list(options),'validation_metric')
+        d=pd.DataFrame(m['validation_best']).sort_values(options[metric])
+        d[metric]=100*d[options[metric]]
+        chart(px.bar(d,x=metric,y='model',orientation='h',range_x=[0,105],text=d[metric].map('{:.2f}%'.format),color_discrete_sequence=['#aca1ff']).update_layout(height=315))
+        st.caption('Best configuration per algorithm by validation macro F1. Only logistic regression was evaluated on the held-out test set.')
+    else:
+        d=pd.DataFrame({names[k]:t[k] for k in names}).T
+        st.dataframe(d.style.format({'precision':'{:.2%}','recall':'{:.2%}','f1-score':'{:.2%}','support':'{:.0f}'}),use_container_width=True)
+        st.download_button('Export class metrics',d.to_csv(),'class-metrics.csv','text/csv')
+    st.caption('Historical English SMS data. Similar messages across splits may inflate results.')
+
+elif page=='Dataset insights':
+    hero('Dataset insights','Explore how cleaning and splitting changed the balance of message types.')
+    sets={'Raw':r['raw_counts'],'Cleaned':r['cleaned_counts'],**{k.title():v['classes'] for k,v in r['splits'].items()}}
+    key=choose('Dataset',list(sets),'subset')
+    d=sets[key]
+    tiles([('Total',f'{sum(d.values()):,}')]+[(names[k],f'{d[k]:,}') for k in names])
+    mode=choose('Chart',['Share','Count'],'chart_type')
+    df=pd.DataFrame([(names[k],d[k]) for k in names],columns=['Class','Messages'])
+    palette={names[k]:v for k,v in colors.items()}
+    fig=px.pie(df,names='Class',values='Messages',hole=.6,color='Class',color_discrete_map=palette) if mode=='Share' else px.bar(df,x='Class',y='Messages',text='Messages',color='Class',color_discrete_map=palette)
+    chart(fig.update_layout(height=315))
+    with st.expander('Cleaning and feature extraction'):
+        st.write('Cleaning removed 174 rows, including 68 rows with conflicting labels. The second dataset shared 4,886 messages with the first, so it was excluded from training.')
+        st.write('The vectorizer learned 10,636 word and word-pair features from the training split alone.')
+        st.dataframe(pd.Series(r['mean_words'],name='Mean words per cleaned SMS'))
+
+elif page=='Scan history':
+    hero('Scan history','The last 100 scans in this session. History and exports exclude message text.')
+    d=pd.DataFrame(ss.history)
+    if d.empty:
+        st.info('No recent scans. Try a fictional example to create your first record.')
+        st.button('Open scanner',on_click=go,args=('Message scanner',),type='primary')
+    else:
+        options={**names,'unclassified':'Unclassified'}
+        selected=st.multiselect('Prediction',list(options),default=list(options),format_func=options.get)
+        d=d[d['class'].isin(selected)]
+        view=choose('Show',['All scans','Rule matches','Below 60%','No score'],'filter')
+        if view=='Rule matches': d=d[d.indicators!='']
+        if view=='Below 60%': d=d[pd.to_numeric(d.score,errors='coerce')<.6]
+        if view=='No score': d=d[d.score.isna()]
+        st.caption(f'{len(d)} matching records')
+        st.dataframe(d.iloc[::-1],use_container_width=True,hide_index=True)
+        st.download_button('Export filtered CSV',d.to_csv(index=False),'scan_history.csv','text/csv',disabled=d.empty)
         st.button('Clear session history',on_click=clear)
+
 else:
-    hero('About CyberShield AI','Independent educational prototype · Arya Mishra')
-    st.write('SMS → TF-IDF → Logistic Regression → classification + separate warning rules. Designed as a cybercrime screening demonstration, not an official MARVEL product.')
-    st.markdown('**Sources:** [SMS Phishing Dataset](https://doi.org/10.17632/f45bkkt8pr.1) (CC BY 4.0); [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (supplementary overlap check).')
-    st.write('Limitations: English-focused, uncalibrated scores, 11 of 79 phishing messages missed on test data, near-duplicates not audited. No full complaint classification.')
+    hero('Inside CyberShield AI','Arya Mishra  ·  Independent research prototype for English SMS screening.')
+    topic=choose('Explore',['How it works','Limits','Data sources'],'learn')
+    if topic=='How it works':
+        with st.expander('01   How does a message become a prediction?',expanded=True):
+            st.write('TF-IDF weights familiar words and word pairs. A logistic regression model with balanced class weights compares three classes. Separate rules flag wording about passwords, urgency and payments.')
+        with st.expander('02   What does the score mean?'):
+            st.write('Scores describe how the model ranks the classes. They are uncalibrated. The 60% review prompt is a demonstration setting.')
+        st.button('Try a comparison',on_click=go,args=('Compare messages',),type='primary')
+    elif topic=='Limits':
+        st.write('The classifier missed 11 of 79 phishing messages in testing. It has no verified multilingual performance and cannot confirm the sender’s identity. This independent project is unaffiliated with MARVEL.')
+        st.write('The app processes inputs on the server. Use fictional messages. Clear session data removes the current app session’s scan results and comparison inputs.')
+    else:
+        st.markdown('[Mishra & Soni, SMS Phishing Dataset](https://doi.org/10.17632/f45bkkt8pr.1) · CC BY 4.0 · cleaned and split for this prototype.')
+        st.markdown('[UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) · overlap check only.')
