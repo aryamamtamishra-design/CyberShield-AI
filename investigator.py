@@ -48,22 +48,23 @@ def review_panel(hero,go,clear):
     import streamlit as st
     hero('Investigator access','Only approved, verified Google accounts can create reviewed reports.')
     try:
-        cfg=st.secrets.get('auth',{})
+        auth=st.secrets.get('auth',{})
+        cfg=auth.get('investigator',auth)
         emails=st.secrets.get('investigators',{}).get('emails',[])
     except (FileNotFoundError,KeyError):
         cfg={};emails=[]
-    if not emails or not all(cfg.get(k) for k in ('client_id','client_secret','cookie_secret','redirect_uri','server_metadata_url')):
+    if not emails or not all(cfg.get(k) for k in ('client_id','client_secret','server_metadata_url')) or not all(auth.get(k) for k in ('cookie_secret','redirect_uri')):
         st.warning('Investigator workspace locked. The owner must configure Google sign-in and approved email addresses in Streamlit Secrets.')
         st.caption('The public demo remains available for fictional and redacted data only.')
         return
     if not st.user.is_logged_in:
-        if st.button('Sign in with Google',type='primary'): st.login()
+        if st.button('Sign in with Google',type='primary'): st.login('investigator' if 'investigator' in auth else None)
         return
     if st.button('Sign out and clear session'):
         clear()
         st.logout()
         return
-    if not allowed(st.user.to_dict(),emails):
+    if st.user.get('aud')!=cfg['client_id'] or not allowed(st.user.to_dict(),emails):
         st.error('Access denied or session expired. Sign out and use an approved account.')
         return
     ss=st.session_state

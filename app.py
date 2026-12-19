@@ -25,7 +25,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 6.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 7.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -133,7 +133,7 @@ def run_geo():
 def clear():
     ss.pop('batch',None)
     ss.upload_id=ss.get('upload_id',0)+1
-    for k in ('voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('mail_rows','mail_mode','voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)
@@ -181,15 +181,18 @@ def evidence(out):
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Connected accounts','mail'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v6.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v7.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page=='Voice screening':
+if page=='Connected accounts':
+    from mailbox_ui import mail_page
+    mail_page(hero,tiles,classify,names,clear)
+elif page=='Voice screening':
     from voice import voice_page
     voice_page(hero,go,demo)
 elif page=='Screenshot & QR':
@@ -208,12 +211,12 @@ elif page=='Review queue':
     queue_page(hero,tiles,classify,names,demo,go)
 elif page in ['Overview','Message scanner']:
     if page=='Overview':
-        hero('Fraud screening','Review messages, calls and payment links. Start with a fictional example or a redacted message.')
+        hero('Fraud screening','Review messages, emails, calls and payment links. Start with a fictional example or a redacted message.')
     else:
         hero(page,'Scan English, Hindi, Marathi or Hinglish messages. Review the evidence behind each alert.')
     if page=='Overview':
         with st.container(key='entry6'):
-            for col,(label,dest,icon) in zip(st.columns(3),[('Screen a voice note','Voice screening','graphic_eq'),('Screenshot or QR','Screenshot & QR','qr_code_scanner'),('Review a batch','Review queue','assignment')]):
+            for col,(label,dest,icon) in zip(st.columns(4),[('Check email','Connected accounts','mail'),('Screen a voice note','Voice screening','graphic_eq'),('Screenshot or QR','Screenshot & QR','qr_code_scanner'),('Review a batch','Review queue','assignment')]):
                 col.button(label,icon=f':material/{icon}:',on_click=go,args=(dest,),use_container_width=True)
         st.markdown(f'''<div class="bench6"><span>ENGLISH SMS TEST</span><b>{t['accuracy']:.2%} accuracy</b><b>{t['smishing']['recall']:.2%} phishing recall</b><span>870 messages</span></div>''',unsafe_allow_html=True)
     if 'message' not in ss and 'latest' in ss: ss.message=ss.source
