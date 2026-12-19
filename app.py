@@ -55,15 +55,56 @@ def classify(message):
         out.update(label='unclassified', probabilities={}, features=[])
     return out
 
-def record():
+def sender_field(key):
+    st.text_input('Displayed sender · optional', key=key, max_chars=31,
+                  placeholder='Country code e.g. +91 or fictional international number',
+                  help='Processed on this server. Use only a calling code for privacy. A number inside the SMS is never treated as its sender.')
+
+def location_panel(out):
+    plan, area = out.get('plan', ('Unknown','Unavailable'))
+    places = out.get('places')
+    with st.container(border=True):
+        st.subheader('Sender & location clues', icon=':material/travel_explore:')
+        tiles([('Physical location','Unknown'),('Numbering country',plan),
+               ('Fixed-line area',area),('Indian place matches',len(places) if places is not None else 'Unavailable')])
+        st.caption('A displayed number can be spoofed or used abroad. SMS text cannot locate a sending device. These clues do not affect the fraud score.')
+        if places is None:
+            st.warning('India lookup unavailable. Check IN.zip.')
+        elif places:
+            st.markdown('**Possible places mentioned in the SMS**')
+            st.write('  •  '.join(f'{place}, {state}' for place,state,_,_ in places))
+            rows=[p for p in places if p[2] is not None]
+            if rows:
+                import plotly.graph_objects as go_map
+                fig=go_map.Figure(go_map.Scattergeo(
+                    lat=[p[2] for p in rows], lon=[p[3] for p in rows],
+                    text=[p[0]+', '+p[1] for p in rows], mode='markers',
+                    marker=dict(color='#47e2cc',size=13,line=dict(color='#10253a',width=2)),
+                    hovertemplate='%{text}<extra>Place mention</extra>'))
+                fig.update_geos(projection_type='mercator',showframe=False,showcountries=True,
+                    showland=True,landcolor='#253958',countrycolor='#7589a4',bgcolor='#101b30',
+                    lataxis_range=[6,38],lonaxis_range=[67,98])
+                chart(fig.update_layout(height=335,title='Place mentions only · approximate centres'))
+            st.caption('Up to 12 matches from selected towns and cities. Ambiguous names have no pin. Data © [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)')
+        else:
+            st.caption('No supported Indian place name found in this message.')
+
+
+def record(sender_key='sender_input'):
     ss.pop('latest',None)
     ss.pop('source',None)
     ss.pop('issue',None)
     if not ss.message.strip():
         ss.issue='Enter a message or try an example.'
         return
+    from location_clues import number_plan, mentions
     out=classify(ss.message)
+    out['plan']=number_plan(ss.get(sender_key,'') if sender_key else '')
+    if sender_key: ss[sender_key]=''
+    out['places']=mentions(ss.message)
+    ss.geo_input=ss.message
     row={'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
+         'sender_location':'Unknown','numbering_country':out['plan'][0],
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
     ss.latest=out
@@ -73,7 +114,8 @@ def record():
 
 def demo(value):
     ss.message=value
-    record()
+    ss.sender_input=ss.geo_sender=""
+    record(None)
 
 def load_geo_example():
     from clues import SAMPLE
@@ -81,10 +123,11 @@ def load_geo_example():
     demo(SAMPLE)
 
 def run_geo():
-    demo(ss.geo_input)
+    ss.message=ss.geo_input
+    record("geo_sender")
 
 def clear():
-    for k in ('geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)
@@ -132,7 +175,7 @@ with st.sidebar:
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v2.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v2.1  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page in ['Overview','Message scanner']:
@@ -147,6 +190,7 @@ if page in ['Overview','Message scanner']:
         for col,(key,value) in zip(st.columns(3),examples.items()):
             col.button(key,on_click=demo,args=(value,),use_container_width=True)
         st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter an English SMS here…',on_change=lambda: ss.pop('latest',None))
+        sender_field('sender_input')
         st.button('Analyse message',icon=':material/radar:',type='primary',on_click=record,use_container_width=True)
         st.caption('Server-side scan. Remove real OTPs, numbers and personal details.')
         if ss.get('issue'): st.warning(ss.issue)
@@ -156,6 +200,7 @@ if page in ['Overview','Message scanner']:
         else:
             st.markdown('<div class="standby"><div class="radar"></div><b>Ready to scan</b>Choose Bank alert to see a phishing example.</div>',unsafe_allow_html=True)
     if 'latest' in ss:
+        location_panel(ss.latest)
         st.button('Explore geographic clues',icon=':material/public:',on_click=go,args=(investigation[0],))
         with st.expander('Why this result?  ·  Warning indicators and report',expanded=True):
             evidence(ss.latest)
@@ -225,6 +270,7 @@ elif page in investigation:
         st.button('Try Nagpur delivery example',icon=':material/science:',on_click=load_geo_example)
         if 'geo_input' not in ss: ss.geo_input=ss.get('source','') if 'latest' in ss else ''
         typed=st.text_area('Message for investigation',key='geo_input',max_chars=10000,height=98)
+        sender_field('geo_sender')
         st.button('Investigate message',type='primary',icon=':material/manage_search:',on_click=run_geo)
     if 'latest' not in ss:
         st.info('Start with the fictional example or enter a redacted message.')
@@ -238,6 +284,7 @@ elif page in investigation:
     if len(regions)>1:
         st.warning('Multiple regions appear in the clues. Check each source separately. International services and domain choices can explain a mismatch.')
     if page=='Geographic intelligence':
+        location_panel(ss.latest)
         st.subheader('Geographic clues')
         st.caption('Colour shows the number of distinct clues in this SMS. A match can be ambiguous. This map does not show incident rates or a sender’s location.')
         if points:
@@ -273,6 +320,7 @@ elif page in investigation:
               'model':m['winner'],'scores':out['probabilities'],'warning_rules':out['warnings'],
               'region_clues':regions,'evidence_sources':sorted(set(p['Source'] for p in points)),
               'domain_flags':sorted(set(d['Observations'] for d in domains)),
+              'numbering_country':ss.history[-1].get('numbering_country','Unknown'),
               'phone_count':len(phones),'host_count':len(domains),'sender_location':'Unknown',
               'limitations':'Clues can be ambiguous. Class scores are uncalibrated. Verify independently.'}
         st.caption('Exports include country names and counts. They omit message text, full numbers, hostnames, URLs and city names.')
@@ -280,7 +328,7 @@ elif page in investigation:
         lines.extend(f'{names[k]}  {v:.1%}' for k,v in out['probabilities'].items())
         lines.extend(['','Rule matches  '+(', '.join(out['warnings']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
         lines.extend(f"{row['Country']}  ·  {row['Clues']} clues" for row in regions)
-        lines.extend(['','Sender location unknown',info['limitations']])
+        lines.extend(['','Numbering country  '+info['numbering_country'],'Sender location unknown',info['limitations']])
         report='\n'.join(lines)
         st.text(report)
         a,b=st.columns(2)
