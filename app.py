@@ -25,7 +25,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 8.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 8.1 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -131,6 +131,7 @@ def run_geo():
     record("geo_sender")
 
 def clear():
+    if 'lab_store' in ss:ss.lab_store.close()
     ss.lab_rev=ss.get('lab_rev',0)+1
     for key in list(ss):
         if key.startswith('lab_') and key!='lab_rev':ss.pop(key,None)
@@ -189,12 +190,12 @@ with st.sidebar:
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v8.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v8.1  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page=='Investigation Lab':
     from lab_ui import page_ui
-    page_ui(hero,tiles,classify)
+    page_ui(hero,tiles,classify,model)
 elif page=='Connected accounts':
     from mailbox_ui import mail_page
     mail_page(hero,tiles,classify,names,clear)
