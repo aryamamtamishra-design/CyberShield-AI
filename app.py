@@ -25,7 +25,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 7.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 8.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -131,6 +131,9 @@ def run_geo():
     record("geo_sender")
 
 def clear():
+    ss.lab_rev=ss.get('lab_rev',0)+1
+    for key in list(ss):
+        if key.startswith('lab_') and key!='lab_rev':ss.pop(key,None)
     ss.pop('batch',None)
     ss.upload_id=ss.get('upload_id',0)+1
     for k in ('mail_rows','mail_mode','voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
@@ -181,15 +184,18 @@ def evidence(out):
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Connected accounts','mail'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Connected accounts','mail'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',[('Investigation Lab','science')]+list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v7.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v8.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page=='Connected accounts':
+if page=='Investigation Lab':
+    from lab_ui import page_ui
+    page_ui(hero,tiles,classify)
+elif page=='Connected accounts':
     from mailbox_ui import mail_page
     mail_page(hero,tiles,classify,names,clear)
 elif page=='Voice screening':
