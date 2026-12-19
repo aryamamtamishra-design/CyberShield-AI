@@ -1,0 +1,351 @@
+{
+  "sklearn_version": "1.8.0",
+  "selection": "Highest validation macro F1 among 18 logistic regression configurations. Previously used test split for regression comparison.",
+  "validation_best": [
+    {
+      "model": "Naive Bayes",
+      "params": {
+        "alpha": 0.1,
+        "class_prior": null,
+        "fit_prior": true,
+        "force_alpha": true
+      },
+      "accuracy": 0.9586206896551724,
+      "macro_f1": 0.867988683151546,
+      "smishing_recall": 0.8734177215189873,
+      "seconds": 0.012098421000018789
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 1,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9632183908045977,
+      "macro_f1": 0.88577643375943,
+      "smishing_recall": 0.8987341772151899,
+      "seconds": 0.08849133799998299
+    },
+    {
+      "model": "Random Forest",
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": 20,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9356321839080459,
+      "macro_f1": 0.7996194219581052,
+      "smishing_recall": 0.620253164556962,
+      "seconds": 0.2698587759999782
+    },
+    {
+      "model": "Word + character LR",
+      "accuracy": 0.967816091954023,
+      "macro_f1": 0.8978282206087508,
+      "smishing_recall": 0.8987341772151899
+    }
+  ],
+  "all_trials": [
+    {
+      "model": "Naive Bayes",
+      "params": {
+        "alpha": 0.1,
+        "class_prior": null,
+        "fit_prior": true,
+        "force_alpha": true
+      },
+      "accuracy": 0.9586206896551724,
+      "macro_f1": 0.867988683151546,
+      "smishing_recall": 0.8734177215189873,
+      "seconds": 0.012098421000018789
+    },
+    {
+      "model": "Naive Bayes",
+      "params": {
+        "alpha": 0.5,
+        "class_prior": null,
+        "fit_prior": true,
+        "force_alpha": true
+      },
+      "accuracy": 0.9402298850574713,
+      "macro_f1": 0.8090834872246232,
+      "smishing_recall": 0.810126582278481,
+      "seconds": 0.007224984000004042
+    },
+    {
+      "model": "Naive Bayes",
+      "params": {
+        "alpha": 1,
+        "class_prior": null,
+        "fit_prior": true,
+        "force_alpha": true
+      },
+      "accuracy": 0.9172413793103448,
+      "macro_f1": 0.738013379174329,
+      "smishing_recall": 0.6329113924050633,
+      "seconds": 0.006843940000010207
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 1,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9413793103448276,
+      "macro_f1": 0.819587017230151,
+      "smishing_recall": 0.7974683544303798,
+      "seconds": 0.08432202199998073
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 1,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9632183908045977,
+      "macro_f1": 0.88577643375943,
+      "smishing_recall": 0.8987341772151899,
+      "seconds": 0.08849133799998299
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 10,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9586206896551724,
+      "macro_f1": 0.8672496905598007,
+      "smishing_recall": 0.8987341772151899,
+      "seconds": 0.11738256899997168
+    },
+    {
+      "model": "Logistic Regression",
+      "params": {
+        "C": 10,
+        "class_weight": "balanced",
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": 0.0,
+        "max_iter": 1000,
+        "n_jobs": null,
+        "penalty": "deprecated",
+        "random_state": 42,
+        "solver": "lbfgs",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9597701149425287,
+      "macro_f1": 0.8711588238139493,
+      "smishing_recall": 0.8860759493670886,
+      "seconds": 0.1310669239999811
+    },
+    {
+      "model": "Random Forest",
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": 20,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9356321839080459,
+      "macro_f1": 0.7996194219581052,
+      "smishing_recall": 0.620253164556962,
+      "seconds": 0.2698587759999782
+    },
+    {
+      "model": "Random Forest",
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 100,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9241379310344827,
+      "macro_f1": 0.7559300073789489,
+      "smishing_recall": 0.6708860759493671,
+      "seconds": 0.7543244340000115
+    },
+    {
+      "model": "Random Forest",
+      "params": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": "balanced",
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 1,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 200,
+        "n_jobs": 2,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "accuracy": 0.9264367816091954,
+      "macro_f1": 0.7659082828320968,
+      "smishing_recall": 0.6835443037974683,
+      "seconds": 1.5191820389999862
+    }
+  ],
+  "winner": "Word + character LR",
+  "test_report": {
+    "ham": {
+      "precision": 0.9823609226594301,
+      "recall": 0.9972451790633609,
+      "f1-score": 0.9897470950102529,
+      "support": 726.0
+    },
+    "smishing": {
+      "precision": 0.9577464788732394,
+      "recall": 0.8607594936708861,
+      "f1-score": 0.9066666666666666,
+      "support": 79.0
+    },
+    "spam": {
+      "precision": 0.8870967741935484,
+      "recall": 0.8461538461538461,
+      "f1-score": 0.8661417322834646,
+      "support": 65.0
+    },
+    "accuracy": 0.9735632183908046,
+    "macro avg": {
+      "precision": 0.9424013919087394,
+      "recall": 0.9013861729626976,
+      "f1-score": 0.9208518313201282,
+      "support": 870.0
+    },
+    "weighted avg": {
+      "precision": 0.9730083816141525,
+      "recall": 0.9735632183908046,
+      "f1-score": 0.972968126715558,
+      "support": 870.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      724,
+      2,
+      0
+    ],
+    [
+      7,
+      55,
+      3
+    ],
+    [
+      6,
+      5,
+      68
+    ]
+  ],
+  "labels": [
+    "ham",
+    "spam",
+    "smishing"
+  ],
+  "ham_false_positive_rate": 0.0027548209366391463,
+  "baseline_accuracy": 0.8344827586206897
+}

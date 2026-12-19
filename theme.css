@@ -72,3 +72,18 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 .st-key-earth_header .hero p{max-width:100%;line-height:1.5}
 .st-key-earth_header h1{font-size:clamp(27px,2.7vw,41px);overflow-wrap:anywhere}
 @media(max-width:760px){.st-key-earth_header .hero{min-height:0;padding:16px 20px}.st-key-earth_header .hero p{font-size:14px}}
+
+/* Version 6 */
+.stApp{background:radial-gradient(ellipse at 82% -12%,#123353,transparent 53%),#080f1d}
+.st-key-earth_header .hero{background:radial-gradient(ellipse at 105% 110%,#1a807f66,transparent 58%),repeating-linear-gradient(120deg,transparent 0 25px,#ffffff05 26px 27px),linear-gradient(135deg,#122641,#0d1b32);border-color:#25516a}
+.st-key-entry6 button{background:#11253a;border-color:#24475e;min-height:56px}
+.st-key-entry6 [data-testid=stIconMaterial]{color:#79ebd3}
+.bench6{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#0e192b;border-radius:12px;padding:14px 18px;gap:10px;border:1px solid #263953;color:#b1c4de;font-size:13px}
+.bench6 span:first-child{color:#71dfcf;font:600 11px monospace;letter-spacing:1.4px}
+.bench6 b{color:#edf5ff;font-weight:600}
+.wave6{display:flex;align-items:center;gap:2px;height:96px;padding:10px 16px;border-radius:16px;background:radial-gradient(ellipse at center,#143c51,#0b1527)}
+.wave6 i{flex:1;border-radius:8px;background:linear-gradient(#a997ff,#68f5db)}
+.st-key-compose,.st-key-output,.st-key-play{background:linear-gradient(145deg,#111f34,#0d1728);border-color:#233a56}
+[data-testid=stSidebar]{background:#0b1425}
+[data-testid=stSidebar] .stButton button[kind=primary]{border-left:3px solid #6af4d9}
+@media(max-width:700px){.bench6{display:grid;grid-template-columns:1fr 1fr;font-size:12px}.st-key-entry6 button{min-height:40px}}

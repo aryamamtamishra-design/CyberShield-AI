@@ -21,7 +21,7 @@ def report_pdf(info,decision=None):
         c.drawString(x,y,str(text))
     c.setFillColor(HexColor('#10203d'));c.rect(0,710,596,132,fill=1,stroke=0)
     label(40,805,'CYBERSHIELD AI    /    '+('INVESTIGATOR REVIEW' if decision else 'PUBLIC DEMO'),11,True,'#60e2ce')
-    label(40,765,'SMS investigation summary',25,True,'#ffffff')
+    label(40,765,info.get('source','Text')+' investigation summary',23,True,'#ffffff')
     label(40,736,'Generated '+datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),10,False,'#c4d9f1')
     for x,title,value in [(40,'PREDICTION',info['prediction']),(224,'PRIORITY',info['review']['priority']),(394,'LANGUAGE HINT',info.get('language','Unknown').split(' ·')[0])]:
         label(x,675,title,9,True,'#336678');label(x,651,value,13,True)
@@ -38,7 +38,7 @@ def report_pdf(info,decision=None):
         label(40,y-10,title,12,True)
         for j,line in enumerate(textwrap.wrap(detail,83)[:3]):label(40,y-28-j*13,line,10)
     label(40,123,'Scan time UTC   '+info['scan_utc'],10,True)
-    label(40,93,'Scores are uncalibrated. Confirm independently before taking action.',10)
+    label(40,93,'Experimental transcript screening. Call accuracy is unverified.' if info.get('source')=='Voice transcript' else 'Scores are uncalibrated. Confirm independently before taking action.',10)
     label(40,74,'Message text, links, sender IDs and full phone numbers are omitted.',10)
     label(40,40,'CyberShield AI    /    Independent research prototype',9,True,'#336678')
     c.save()

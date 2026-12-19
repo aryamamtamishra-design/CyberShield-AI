@@ -25,7 +25,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD AI &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 6.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -38,7 +38,7 @@ def choose(label,values,key):
 @st.cache_resource
 def model(): return load_model()
 @st.cache_data
-def metadata(): return json.loads((ROOT/'metrics.json').read_text()),json.loads((ROOT/'report.json').read_text())
+def metadata(): return json.loads((ROOT/'metrics_v6.json').read_text()),json.loads((ROOT/'report.json').read_text())
 m,r=metadata(); t=m['test_report']; colors={'ham':'#34d399','spam':'#fbbf24','smishing':'#fb7185'}
 def chart(fig):
     fig.update_layout(template='plotly_dark',paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)',margin=dict(l=10,r=10,t=35,b=10),font=dict(color='#cbd5e1')); st.plotly_chart(fig,use_container_width=True)
@@ -106,7 +106,7 @@ def record(sender_key='sender_input'):
     from triage import assess
     topic,level,why=assess(ss.message,out)
     out['review']=(topic,level,why)
-    row={'language':out['language'],'model':model_name(out),'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    row={'source':'Text','language':out['language'],'model':model_name(out),'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
          'sender_location':'Unknown','numbering_country':out['plan'][0],
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
@@ -133,7 +133,7 @@ def run_geo():
 def clear():
     ss.pop('batch',None)
     ss.upload_id=ss.get('upload_id',0)+1
-    for k in ('media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)
@@ -171,7 +171,7 @@ def evidence(out):
     st.write(' · '.join(out['warnings']) or 'No configured rules matched.')
     if out['features']:
         st.markdown('**Words supporting this prediction**')
-        st.caption('Positive contributions to the predicted class score, separate from the rules above.')
+        st.caption('Positive word contributions only. The model also uses character fragments, which are omitted here.')
         chart(px.bar(pd.DataFrame(out['features'][::-1],columns=['Term','Contribution']),x='Contribution',y='Term',orientation='h',color_discrete_sequence=['#45dacd']).update_layout(height=295))
     if ss.history:
         info={**ss.history[-1],'class_scores':out['probabilities'],'model':model_name(out),'note':'Experimental SMS classifier. Scores are uncalibrated.'}
@@ -181,15 +181,18 @@ def evidence(out):
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v5.1  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v6.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page=='Screenshot & QR':
+if page=='Voice screening':
+    from voice import voice_page
+    voice_page(hero,go,demo)
+elif page=='Screenshot & QR':
     from media_scan import page_ui
     page_ui(hero,demo,go)
 elif page=='Investigator access':
@@ -204,10 +207,15 @@ elif page=='Review queue':
     from queue_ui import queue_page
     queue_page(hero,tiles,classify,names,demo,go)
 elif page in ['Overview','Message scanner']:
-    hero('SMS threat scanner' if page=='Overview' else page,'Scan English, Hindi, Marathi or Hinglish messages. Review the evidence behind each alert.')
     if page=='Overview':
-        st.caption('English model · held-out test only. See India validation for the separate multilingual model.')
-        tiles([('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Test messages','870')])
+        hero('Fraud screening','Review messages, calls and payment links. Start with a fictional example or a redacted message.')
+    else:
+        hero(page,'Scan English, Hindi, Marathi or Hinglish messages. Review the evidence behind each alert.')
+    if page=='Overview':
+        with st.container(key='entry6'):
+            for col,(label,dest,icon) in zip(st.columns(3),[('Screen a voice note','Voice screening','graphic_eq'),('Screenshot or QR','Screenshot & QR','qr_code_scanner'),('Review a batch','Review queue','assignment')]):
+                col.button(label,icon=f':material/{icon}:',on_click=go,args=(dest,),use_container_width=True)
+        st.markdown(f'''<div class="bench6"><span>ENGLISH SMS TEST</span><b>{t['accuracy']:.2%} accuracy</b><b>{t['smishing']['recall']:.2%} phishing recall</b><span>870 messages</span></div>''',unsafe_allow_html=True)
     if 'message' not in ss and 'latest' in ss: ss.message=ss.source
     left,right=st.columns([1.12,1])
     with left, st.container(key='compose'):
@@ -227,6 +235,9 @@ elif page in ['Overview','Message scanner']:
     with right, st.container(key='output'):
         st.subheader('Scan result')
         if 'latest' in ss:
+            if 'voice_cues' in ss.latest:
+                st.caption('Reviewed voice transcript · SMS model scores are experimental for calls.')
+                st.write('Call indicators · '+(' / '.join(ss.latest['voice_cues']) or 'None'))
             scores(ss.latest)
             if 'review' in ss.latest:
                 topic,level,why=ss.latest['review']
@@ -360,8 +371,8 @@ elif page in investigation:
     else:
         st.subheader('Investigation report')
         out=ss.latest
-        info={'language':out.get('language','Unknown'),'scan_utc':ss.history[-1]['time_utc'],'prediction':names.get(out['label'],'Unclassified'),
-              'model':model_name(out),'scores':out['probabilities'],'warning_rules':out['warnings'],
+        info={'source':ss.history[-1].get('source','Text'),'language':out.get('language','Unknown'),'scan_utc':ss.history[-1]['time_utc'],'prediction':names.get(out['label'],'Unclassified'),
+              'model':model_name(out),'scores':out['probabilities'],'warning_rules':out['warnings']+out.get('voice_cues',[]),
               'region_clues':regions,'evidence_sources':sorted(set(p['Source'] for p in points)),
               'domain_flags':sorted(set(d['Observations'] for d in domains)),
               'review':{k:ss.history[-1].get(k) for k in ('topic','priority','reason')},
@@ -369,10 +380,10 @@ elif page in investigation:
               'phone_count':len(phones),'host_count':len(domains),'sender_location':'Unknown',
               'limitations':'Clues can be ambiguous. Class scores are uncalibrated. Verify independently.'}
         st.caption('Exports include country names and counts. They omit message text, full numbers, hostnames, URLs and city names.')
-        lines=['CyberShield AI | SMS investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+model_name(out)]
+        lines=['CyberShield AI | '+info['source']+' investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+model_name(out)]
         lines.append('Rule-based review  '+ ' · '.join(str(v) for v in info['review'].values()))
         lines.extend(f'{names[k]}  {v:.1%}' for k,v in out['probabilities'].items())
-        lines.extend(['','Rule matches  '+(', '.join(out['warnings']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
+        lines.extend(['','Rule matches  '+(', '.join(info['warning_rules']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
         lines.extend(f"{row['Country']}  ·  {row['Clues']} clues" for row in regions)
         lines.extend(['','Numbering country  '+info['numbering_country'],'Sender location unknown',info['limitations']])
         report='\n'.join(lines)
@@ -388,7 +399,8 @@ elif page in investigation:
     st.caption('Geographic data © GeoNames (CC BY 4.0) · Phone metadata via libphonenumber')
 
 elif page=='Model analytics':
-    hero('Model analytics','Compare validation results or inspect the 25 errors from the held-out test set.')
+    hero('Model analytics','Compare validation results or inspect the 23 errors from the English SMS test set.')
+    st.caption('English SMS only · v5.1 scored 845/870 and v6.0 scored 847/870 on the same test split. Both detected 68/79 phishing messages. No independent call benchmark.')
     view=choose('Explore',['Test errors','Compare models','Class performance'],'analysis_view')
     if view=='Test errors':
         focus=st.selectbox('Actual message type',['smishing','spam','ham'],format_func=names.get)
@@ -405,7 +417,7 @@ elif page=='Model analytics':
         d=pd.DataFrame(m['validation_best']).sort_values(options[metric])
         d[metric]=100*d[options[metric]]
         chart(px.bar(d,x=metric,y='model',orientation='h',range_x=[0,105],text=d[metric].map('{:.2f}%'.format),color_discrete_sequence=['#aca1ff']).update_layout(height=315))
-        st.caption('Best configuration per algorithm by validation macro F1. Only logistic regression was evaluated on the held-out test set.')
+        st.caption('Selected by validation macro F1. The v6.0 model adds hashed character fragments to the original words and word pairs.')
     else:
         d=pd.DataFrame({names[k]:t[k] for k in m["labels"]}).T
         st.dataframe(d.style.format({'precision':'{:.2%}','recall':'{:.2%}','f1-score':'{:.2%}','support':'{:.0f}'}),use_container_width=True)
@@ -425,7 +437,7 @@ elif page=='Dataset insights':
     chart(fig.update_layout(height=315))
     with st.expander('Cleaning and feature extraction'):
         st.write('Cleaning removed 174 rows, including 68 rows with conflicting labels. The second dataset shared 4,886 messages with the first, so it was excluded from training.')
-        st.write('The vectorizer learned 10,636 word and word-pair features from the training split alone.')
+        st.write('The vectorizer learned 10,636 word and word-pair features from the training split alone. The English model also uses 32,768 hashed character features.')
         st.dataframe(pd.Series(r['mean_words'],name='Mean words per cleaned SMS'))
 
 elif page=='Scan history':
@@ -452,7 +464,7 @@ else:
     topic=choose('Explore',['How it works','Limits','Data sources'],'learn')
     if topic=='How it works':
         with st.expander('01   How does a message become a prediction?',expanded=True):
-            st.write('TF-IDF weights familiar words and word pairs. A logistic regression model with balanced class weights compares three classes. Separate rules flag wording about passwords, urgency and payments.')
+            st.write('TF-IDF weights familiar words and word pairs. Character fragments add spelling context. A logistic regression model with balanced class weights compares three classes. Separate rules flag wording about passwords, urgency and payments.')
         with st.expander('02   What does the score mean?'):
             st.write('Scores describe how the model ranks the classes. They are uncalibrated. The 60% review prompt is a demonstration setting.')
         st.button('Try a comparison',on_click=go,args=('Compare messages',),type='primary')
