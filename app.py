@@ -57,6 +57,7 @@ def classify(message):
 
 def record():
     ss.pop('latest',None)
+    ss.pop('source',None)
     ss.pop('issue',None)
     if not ss.message.strip():
         ss.issue='Enter a message or try an example.'
@@ -73,6 +74,14 @@ def record():
 def demo(value):
     ss.message=value
     record()
+
+def load_geo_example():
+    from clues import SAMPLE
+    ss.geo_input=SAMPLE
+    demo(SAMPLE)
+
+def run_geo():
+    demo(ss.geo_input)
 
 def clear():
     for k in ('geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
@@ -130,6 +139,7 @@ if page in ['Overview','Message scanner']:
     hero('SMS threat scanner' if page=='Overview' else page,'Check an English message for spam or phishing and explore the signals behind its score.')
     if page=='Overview':
         tiles([('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Test messages','870')])
+    if 'message' not in ss and 'latest' in ss: ss.message=ss.source
     left,right=st.columns([1.12,1])
     with left, st.container(key='compose'):
         st.subheader('Scan a message')
@@ -207,18 +217,15 @@ elif page=='Threat analysis':
         evidence(out)
 
 elif page in investigation:
-    from clues import SAMPLE, analyse, summary
+    from clues import analyse, summary
     import plotly.graph_objects as graph
     hero(page, 'Explore clues in the latest SMS. The sender’s physical location is unknown.')
     with st.container(key='play'):
         st.caption('Use fictional or redacted text. For phone analysis include an international prefix. This public app processes the text on its server.')
-        if st.button('Try Nagpur delivery example',icon=':material/science:'):
-            ss.geo_input=SAMPLE
-            demo(SAMPLE)
+        st.button('Try Nagpur delivery example',icon=':material/science:',on_click=load_geo_example)
         if 'geo_input' not in ss: ss.geo_input=ss.get('source','') if 'latest' in ss else ''
         typed=st.text_area('Message for investigation',key='geo_input',max_chars=10000,height=98)
-        if st.button('Investigate message',type='primary',icon=':material/manage_search:'):
-            demo(typed)
+        st.button('Investigate message',type='primary',icon=':material/manage_search:',on_click=run_geo)
     if 'latest' not in ss:
         st.info('Start with the fictional example or enter a redacted message.')
         st.stop()
