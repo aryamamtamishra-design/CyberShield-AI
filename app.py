@@ -122,7 +122,7 @@ with st.sidebar:
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v1.2  ·  {len(ss.history)} recent scans')
+    st.caption(f'Arya Mishra  ·  v1.2  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page in ['Overview','Message scanner']:
@@ -259,7 +259,7 @@ elif page=='Scan history':
         if view=='Rule matches': d=d[d.indicators!='']
         if view=='Below 60%': d=d[pd.to_numeric(d.score,errors='coerce')<.6]
         if view=='No score': d=d[d.score.isna()]
-        st.caption(f'{len(d)} matching records')
+        st.caption(f'Matching records · {len(d)}')
         st.dataframe(d.iloc[::-1],use_container_width=True,hide_index=True)
         st.download_button('Export filtered CSV',d.to_csv(index=False),'scan_history.csv','text/csv',disabled=d.empty)
         st.button('Clear session history',on_click=clear)

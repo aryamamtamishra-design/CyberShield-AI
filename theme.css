@@ -50,3 +50,8 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 @media(prefers-reduced-motion:reduce){.radar:after,.orbit,.track>div>div{animation:none}}
 @media(max-width:1050px){.block-container{padding-inline:1.25rem}.art{right:-45px;width:210px}.tiles{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.art{display:none}.hero{padding:20px}.hero p{max-width:100%}.st-key-output,.st-key-compose{min-height:0;padding:15px}.tiles div{padding:10px}}
+.kicker{margin:0;padding:10px 0 10px 12px}
+.tiles{padding:11px 0 16px}
+[data-testid=stSidebar] .stButton button{justify-content:flex-start!important}
+[data-testid=stSidebar] [data-testid=stButton] button>div{justify-content:flex-start;width:100%}
+@media(min-width:1100px){.st-key-output{min-height:425px}}
