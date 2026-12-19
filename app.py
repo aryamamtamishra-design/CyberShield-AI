@@ -167,15 +167,18 @@ def evidence(out):
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Review queue','assignment'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v2.4  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v5.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page=='Review queue':
+if page=='Campaign explorer':
+    from campaigns import explorer
+    explorer(hero,tiles,classify,names,demo,go,chart)
+elif page=='Review queue':
     from queue_ui import queue_page
     queue_page(hero,tiles,classify,names,demo,go)
 elif page in ['Overview','Message scanner']:
@@ -210,6 +213,7 @@ elif page in ['Overview','Message scanner']:
             evidence(ss.latest)
     elif page=='Overview':
         st.button('Review multiple messages  ·  CSV or 8 examples',icon=':material/assignment:',on_click=go,args=('Review queue',),use_container_width=True)
+        st.button('Find repeated messages  ·  Campaign explorer',icon=':material/hub:',on_click=go,args=('Campaign explorer',),use_container_width=True)
         st.subheader('Explore the model')
         for c,(label,dest) in zip(st.columns(3),[('Compare two messages','Compare messages'),('Explore prediction errors','Model analytics'),('Inspect training data','Dataset insights')]):
             c.button(label+'  ↗',use_container_width=True,on_click=go,args=(dest,))

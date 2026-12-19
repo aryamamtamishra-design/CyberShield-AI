@@ -41,6 +41,7 @@ def queue_page(hero,tiles,classify,names,demo,go):
     batch=ss.batch
     rows=batch['rows']
     st.subheader(batch['source'])
+    st.button('Group similar messages',icon=':material/hub:',on_click=go,args=('Campaign explorer',))
     done=sum(r['Status']!='Open' for r in rows)
     tiles([('Messages',len(rows)),('Review first',sum(r['Priority']==LEVELS[0] for r in rows)),
            ('Open',len(rows)-done),('Reviewed',done)])
