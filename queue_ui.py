@@ -4,7 +4,7 @@ from triage import DEMO, LEVELS, assess, parse_batch
 
 def queue_page(hero,tiles,classify,names,demo,go):
     ss=st.session_state
-    hero('Review queue','Screen English SMS together, check the evidence and record your decisions.')
+    hero('Review queue','Screen SMS together, check the evidence and record your decisions.')
     st.caption('Only use fictional or redacted messages. This server processes the file. The current batch stays in this session until replaced or cleared.')
     def start(texts,source):
         rows=[]

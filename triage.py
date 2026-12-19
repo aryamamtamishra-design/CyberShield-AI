@@ -26,6 +26,8 @@ LEVELS = ['Review first','Check','Standard']
 def assess(text, out):
     topic=next((title for title,pattern in TOPICS if re.search(pattern,text,re.I)),'General')
     flags=set(out['warnings'])
+    if out['label']=='scam':return topic,LEVELS[0],'India model flagged a possible scam. Verify manually.'
+    if out['label']=='other':return topic,LEVELS[1],'Experimental multilingual result. Verify manually.'
     if out['label']=='smishing':
         return topic,LEVELS[0],'SMS phishing is the top model class.'
     if re.search(r'\b(share|enter|send|provide|verify|confirm)\b.{0,55}\b(otp|pin|password|passcode)\b',text,re.I|re.S):

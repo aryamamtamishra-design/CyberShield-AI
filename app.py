@@ -49,11 +49,18 @@ examples = {
 }
 ss = st.session_state
 names = {'ham':'Legitimate', 'spam':'Spam', 'smishing':'SMS phishing'}
-def classify(message):
+from india_model import enrich,EXAMPLES
+from investigator import review_panel,report_pdf
+names.update(scam='Possible scam',other='Lower signal')
+colors.update(scam='#fb7185',other='#8bd5eb')
+def model_name(out):
+    return 'India binary classifier' if out.get('india') else m['winner']
+
+def classify(message,force=False):
     out = scan(model(),message)
     if not out['known_terms']:
         out.update(label='unclassified', probabilities={}, features=[])
-    return out
+    return enrich(message,out,force)
 
 def sender_field(key):
     st.text_input('Displayed sender · optional', key=key, max_chars=31,
@@ -83,6 +90,7 @@ def location_panel(out):
 
 
 def record(sender_key='sender_input'):
+    ss.pop('report_info',None)
     ss.pop('latest',None)
     ss.pop('source',None)
     ss.pop('issue',None)
@@ -90,7 +98,7 @@ def record(sender_key='sender_input'):
         ss.issue='Enter a message or try an example.'
         return
     from location_clues import number_plan, mentions
-    out=classify(ss.message)
+    out=classify(ss.message,sender_key=='sender_input' and ss.get('force_india',False))
     out['plan']=number_plan(ss.get(sender_key,'') if sender_key else '')
     if sender_key: ss[sender_key]=''
     out['places']=mentions(ss.message)
@@ -98,7 +106,7 @@ def record(sender_key='sender_input'):
     from triage import assess
     topic,level,why=assess(ss.message,out)
     out['review']=(topic,level,why)
-    row={'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    row={'language':out['language'],'model':model_name(out),'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
          'sender_location':'Unknown','numbering_country':out['plan'][0],
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
@@ -108,6 +116,7 @@ def record(sender_key='sender_input'):
     ss.history=ss.history[-100:]
 
 def demo(value):
+    ss.force_india=False
     ss.message=value
     ss.sender_input=ss.geo_sender=""
     record(None)
@@ -124,7 +133,7 @@ def run_geo():
 def clear():
     ss.pop('batch',None)
     ss.upload_id=ss.get('upload_id',0)+1
-    for k in ('sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)
@@ -134,13 +143,18 @@ def scores(out):
     if label=='unclassified':
         st.warning('No vocabulary matched. The model cannot classify this message.')
         return
+    if out.get('india'):
+        st.caption(out['language']+' · Experimental India model · Review manually')
     score=out['probabilities'][label]
     st.markdown(f"""<div class="verdict" style="--tone:{colors[label]}"><small>MODEL PREDICTION</small>
     <div>{names[label]} <b>{score:.1%}</b></div></div>""",unsafe_allow_html=True)
-    for k in names:
+    for k in out['probabilities']:
         v=out['probabilities'][k]
         st.markdown(f'<div class="track">{names[k]}<strong>{v:.1%}</strong><div><div style="width:{100*v}%;background:{colors[k]}"></div></div></div>',unsafe_allow_html=True)
     st.caption('These scores compare classes. They do not measure the chance of fraud.')
+    if out.get('india'):
+        st.warning('High false-alarm rate on external tests. A lower signal cannot establish safety.')
+        return
     if score<.6:
         st.warning('Review manually. The top model score is below 60%.')
     elif label=='ham' and out['warnings']:
@@ -160,30 +174,39 @@ def evidence(out):
         st.caption('Positive contributions to the predicted class score, separate from the rules above.')
         chart(px.bar(pd.DataFrame(out['features'][::-1],columns=['Term','Contribution']),x='Contribution',y='Term',orientation='h',color_discrete_sequence=['#45dacd']).update_layout(height=295))
     if ss.history:
-        info={**ss.history[-1],'class_scores':out['probabilities'],'model':m['winner'],'note':'Experimental SMS classifier. Scores are uncalibrated.'}
+        info={**ss.history[-1],'class_scores':out['probabilities'],'model':model_name(out),'note':'Experimental SMS classifier. Scores are uncalibrated.'}
         st.download_button('Download scan report',json.dumps(info,indent=2),'CyberShield-scan.json','application/json')
         st.caption('The report excludes message text and extracted words.')
 
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v5.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v5.1  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page=='Campaign explorer':
+if page=='Screenshot & QR':
+    from media_scan import page_ui
+    page_ui(hero,demo,go)
+elif page=='Investigator access':
+    review_panel(hero,go,clear)
+elif page=='India validation':
+    from external_ui import external_page
+    external_page(hero,ROOT)
+elif page=='Campaign explorer':
     from campaigns import explorer
     explorer(hero,tiles,classify,names,demo,go,chart)
 elif page=='Review queue':
     from queue_ui import queue_page
     queue_page(hero,tiles,classify,names,demo,go)
 elif page in ['Overview','Message scanner']:
-    hero('SMS threat scanner' if page=='Overview' else page,'Check an English message for spam or phishing and explore the signals behind its score.')
+    hero('SMS threat scanner' if page=='Overview' else page,'Scan English, Hindi, Marathi or Hinglish messages. Review the evidence behind each alert.')
     if page=='Overview':
+        st.caption('English model · held-out test only. See India validation for the separate multilingual model.')
         tiles([('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Test messages','870')])
     if 'message' not in ss and 'latest' in ss: ss.message=ss.source
     left,right=st.columns([1.12,1])
@@ -192,7 +215,11 @@ elif page in ['Overview','Message scanner']:
         st.caption('Try a fictional example or paste a redacted SMS.')
         for col,(key,value) in zip(st.columns(3),examples.items()):
             col.button(key,on_click=demo,args=(value,),use_container_width=True)
-        st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter an English SMS here…',on_change=lambda: ss.pop('latest',None))
+        with st.expander('Hindi · Marathi · Hinglish examples'):
+            for col,(lang,value) in zip(st.columns(3),EXAMPLES.items()):
+                col.button(lang,on_click=demo,args=(value,),use_container_width=True)
+        st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter a redacted SMS…',on_change=lambda: ss.pop('latest',None))
+        st.checkbox('Force India model',key='force_india',help='Overrides automatic script and keyword routing for missed Hinglish or mixed text.',on_change=lambda:ss.pop('latest',None))
         sender_field('sender_input')
         st.button('Analyse message',icon=':material/radar:',type='primary',on_click=record,use_container_width=True)
         st.caption('Server-side scan. Remove real OTPs, numbers and personal details.')
@@ -207,6 +234,7 @@ elif page in ['Overview','Message scanner']:
         else:
             st.markdown('<div class="standby"><div class="radar"></div><b>Ready to scan</b>Choose Bank alert to see a phishing example.</div>',unsafe_allow_html=True)
     if 'latest' in ss:
+        st.button('Open investigation report & PDF',on_click=go,args=('Investigation reports',))
         location_panel(ss.latest)
         st.button('Explore geographic clues',icon=':material/public:',on_click=go,args=(investigation[0],))
         with st.expander('Why this result?  ·  Warning indicators and report',expanded=True):
@@ -218,7 +246,7 @@ elif page in ['Overview','Message scanner']:
         for c,(label,dest) in zip(st.columns(3),[('Compare two messages','Compare messages'),('Explore prediction errors','Model analytics'),('Inspect training data','Dataset insights')]):
             c.button(label+'  ↗',use_container_width=True,on_click=go,args=(dest,))
 elif page=='Compare messages':
-    hero(page,'Edit two examples to see how wording affects the same trained classifier.')
+    hero(page,'Compare messages. Language hints select the model for each text.')
     st.caption('Use fictional or redacted messages. Comparisons stay out of scan history.')
     with st.container(key='play'):
         a,b=st.columns(2)
@@ -230,7 +258,7 @@ elif page=='Compare messages':
             else: st.warning('Fill in both messages.')
     if 'comparison' in ss:
         x,y=ss.comparison
-        if x['probabilities'] and y['probabilities']:
+        if 'smishing' in x['probabilities'] and 'smishing' in y['probabilities']:
             delta=100*(y['probabilities']['smishing']-x['probabilities']['smishing'])
             st.info(f'Change in phishing score from A to B   {delta:+.1f} percentage points')
         for i,(col,out) in enumerate(zip(st.columns(2),ss.comparison)):
@@ -261,7 +289,7 @@ elif page=='Threat analysis':
                 with b:
                     st.subheader('Without selected term')
                     scores(revised)
-                if revised['probabilities']:
+                if out['label'] in revised['probabilities']:
                     key=out['label']
                     change=100*(revised['probabilities'][key]-out['probabilities'][key])
                     st.info(f'{names[key]} score change  {change:+.1f} percentage points')
@@ -332,8 +360,8 @@ elif page in investigation:
     else:
         st.subheader('Investigation report')
         out=ss.latest
-        info={'scan_utc':ss.history[-1]['time_utc'],'prediction':names.get(out['label'],'Unclassified'),
-              'model':m['winner'],'scores':out['probabilities'],'warning_rules':out['warnings'],
+        info={'language':out.get('language','Unknown'),'scan_utc':ss.history[-1]['time_utc'],'prediction':names.get(out['label'],'Unclassified'),
+              'model':model_name(out),'scores':out['probabilities'],'warning_rules':out['warnings'],
               'region_clues':regions,'evidence_sources':sorted(set(p['Source'] for p in points)),
               'domain_flags':sorted(set(d['Observations'] for d in domains)),
               'review':{k:ss.history[-1].get(k) for k in ('topic','priority','reason')},
@@ -341,13 +369,16 @@ elif page in investigation:
               'phone_count':len(phones),'host_count':len(domains),'sender_location':'Unknown',
               'limitations':'Clues can be ambiguous. Class scores are uncalibrated. Verify independently.'}
         st.caption('Exports include country names and counts. They omit message text, full numbers, hostnames, URLs and city names.')
-        lines=['CyberShield AI | SMS investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+m['winner']]
+        lines=['CyberShield AI | SMS investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+model_name(out)]
         lines.append('Rule-based review  '+ ' · '.join(str(v) for v in info['review'].values()))
         lines.extend(f'{names[k]}  {v:.1%}' for k,v in out['probabilities'].items())
         lines.extend(['','Rule matches  '+(', '.join(out['warnings']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
         lines.extend(f"{row['Country']}  ·  {row['Clues']} clues" for row in regions)
         lines.extend(['','Numbering country  '+info['numbering_country'],'Sender location unknown',info['limitations']])
         report='\n'.join(lines)
+        ss.report_info=info
+        st.download_button('Download demo PDF',report_pdf(info),'CyberShield-summary.pdf','application/pdf',type='primary')
+        st.caption('Public summary only. Verified investigator review requires sign-in.')
         st.text(report)
         a,b=st.columns(2)
         a.download_button('Download text report',report,'CyberShield-report.txt','text/plain',use_container_width=True)
@@ -376,7 +407,7 @@ elif page=='Model analytics':
         chart(px.bar(d,x=metric,y='model',orientation='h',range_x=[0,105],text=d[metric].map('{:.2f}%'.format),color_discrete_sequence=['#aca1ff']).update_layout(height=315))
         st.caption('Best configuration per algorithm by validation macro F1. Only logistic regression was evaluated on the held-out test set.')
     else:
-        d=pd.DataFrame({names[k]:t[k] for k in names}).T
+        d=pd.DataFrame({names[k]:t[k] for k in m["labels"]}).T
         st.dataframe(d.style.format({'precision':'{:.2%}','recall':'{:.2%}','f1-score':'{:.2%}','support':'{:.0f}'}),use_container_width=True)
         st.download_button('Export class metrics',d.to_csv(),'class-metrics.csv','text/csv')
     st.caption('Historical English SMS data. Similar messages across splits may inflate results.')
@@ -386,9 +417,9 @@ elif page=='Dataset insights':
     sets={'Raw':r['raw_counts'],'Cleaned':r['cleaned_counts'],**{k.title():v['classes'] for k,v in r['splits'].items()}}
     key=choose('Dataset',list(sets),'subset')
     d=sets[key]
-    tiles([('Total',f'{sum(d.values()):,}')]+[(names[k],f'{d[k]:,}') for k in names])
+    tiles([('Total',f'{sum(d.values()):,}')]+[(names[k],f'{d[k]:,}') for k in m["labels"]])
     mode=choose('Chart',['Share','Count'],'chart_type')
-    df=pd.DataFrame([(names[k],d[k]) for k in names],columns=['Class','Messages'])
+    df=pd.DataFrame([(names[k],d[k]) for k in m["labels"]],columns=['Class','Messages'])
     palette={names[k]:v for k,v in colors.items()}
     fig=px.pie(df,names='Class',values='Messages',hole=.6,color='Class',color_discrete_map=palette) if mode=='Share' else px.bar(df,x='Class',y='Messages',text='Messages',color='Class',color_discrete_map=palette)
     chart(fig.update_layout(height=315))
@@ -417,7 +448,7 @@ elif page=='Scan history':
         st.button('Clear session history',on_click=clear)
 
 else:
-    hero('Inside CyberShield AI','Arya Mishra  ·  Independent research prototype for English SMS screening.')
+    hero('Inside CyberShield AI','Arya Mishra  ·  Independent SMS screening prototype.')
     topic=choose('Explore',['How it works','Limits','Data sources'],'learn')
     if topic=='How it works':
         with st.expander('01   How does a message become a prediction?',expanded=True):
@@ -426,7 +457,7 @@ else:
             st.write('Scores describe how the model ranks the classes. They are uncalibrated. The 60% review prompt is a demonstration setting.')
         st.button('Try a comparison',on_click=go,args=('Compare messages',),type='primary')
     elif topic=='Limits':
-        st.write('The classifier missed 11 of 79 phishing messages in testing. It has no verified multilingual performance and cannot confirm the sender’s identity. This independent project is unaffiliated with MARVEL.')
+        st.write('The classifier missed 11 of 79 phishing messages in testing. The experimental India model has separate external tests. Neither model can confirm sender identity. This independent project is unaffiliated with MARVEL.')
         st.write('The app processes inputs on the server. Use fictional messages. Clear session data removes the current app session’s scan results and comparison inputs.')
     else:
         st.markdown('[Mishra & Soni, SMS Phishing Dataset](https://doi.org/10.17632/f45bkkt8pr.1) · CC BY 4.0 · cleaned and split for this prototype.')
