@@ -116,6 +116,7 @@ def page_ui(hero,tiles,classify,model):
         hero('Investigation Lab','Explore one complaint batch at a time. The Lab keeps its cases separate from the main scanner.')
     def reset():
         if 'lab_store' in ss:ss.lab_store.close()
+        if 'lab_example' in ss:ss.lab_example.close()
         ss.lab_rev=ss.get('lab_rev',0)+1
         for key in list(ss):
             if key.startswith('lab_') and key!='lab_rev':ss.pop(key,None)
@@ -128,7 +129,7 @@ def page_ui(hero,tiles,classify,model):
         ss.lab_cases=cases
         ss.lab_source=source
     if 'lab_cases' not in ss:
-        st.caption('Session only · Use fictional or redacted data. Files are processed on this server. The Lab keeps case summaries and masked links. No messages enter scan history.')
+        st.caption('Session only · Use fictional or redacted data. Files are processed on this server. The Lab keeps case summaries, masked links and hashed word features for Advanced Intelligence. No messages enter scan history.')
         a,b=st.columns(2)
         with a,st.container(border=True):
             st.subheader('Try the demo')
@@ -145,7 +146,10 @@ def page_ui(hero,tiles,classify,model):
                 def progress(n):
                     if n:bar.progress(.88*f.tell()/f.size,text=f'{n:,} complaints processed')
                     else:bar.progress(.9,text='Indexing shared identifiers…')
-                try:ss.lab_store=ingest(f,model(),progress)
+                try:
+                    ss.lab_store=ingest(f,model(),progress)
+                    if 'lab_example' in ss:ss.pop('lab_example').close()
+                    for k in ('lab_question','lab_anchor','lab_advanced','lab_cutoff'):ss.pop(k,None)
                 except ValueError as exc:st.error(str(exc))
                 except OSError:st.error('Import interrupted. Try a smaller file.')
                 finally:bar.empty()

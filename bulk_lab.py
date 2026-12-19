@@ -4,6 +4,7 @@ from hashlib import blake2b
 from functools import lru_cache
 from time import perf_counter
 from scipy.special import softmax
+from advanced import WordIndex
 from engine import hybrid, warnings_for
 from india_model import hint, predict
 from triage import assess, LEVELS
@@ -54,6 +55,7 @@ def records(f):
 
 class Batch:
     def __init__(self):
+        self.words=WordIndex()
         self.db=sqlite3.connect('',check_same_thread=False)
         self.db.executescript("""
         PRAGMA cache_size=-8192;
@@ -106,6 +108,7 @@ def ingest(f,model,progress=lambda n:None):
         cases,refs=[],[]
         for n,row,loss in rows:
             msg=row['message']
+            batch.words.add(msg,key)
             topic,level=results[msg]
             cases.append((n,topic,PRIORITIES[LEVELS.index(level)],*city(row.get('city','')),loss,
                           suggestion(msg) if loss is None else None))
@@ -124,6 +127,7 @@ def ingest(f,model,progress=lambda n:None):
         if not n:raise ValueError('No complaints found.')
         if rows:flush(rows)
         progress(0)
+        batch.words.finish()
         batch.finish()
         batch.seconds=perf_counter()-start
         return batch
