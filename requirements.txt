@@ -6,3 +6,5 @@ scikit-learn==1.8.0
 
 streamlit>=1.40,<2
 plotly>=5.24,<7
+phonenumbers==9.0.30
+geonamescache==3.0.2

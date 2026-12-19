@@ -75,7 +75,7 @@ def demo(value):
     record()
 
 def clear():
-    for k in ('source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)
@@ -115,14 +115,15 @@ def evidence(out):
         st.download_button('Download scan report',json.dumps(info,indent=2),'CyberShield-scan.json','application/json')
         st.caption('The report excludes message text and extracted words.')
 
+investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v1.2  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v2.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page in ['Overview','Message scanner']:
@@ -145,6 +146,7 @@ if page in ['Overview','Message scanner']:
         else:
             st.markdown('<div class="standby"><div class="radar"></div><b>Ready to scan</b>Choose Bank alert to see a phishing example.</div>',unsafe_allow_html=True)
     if 'latest' in ss:
+        st.button('Explore geographic clues',icon=':material/public:',on_click=go,args=(investigation[0],))
         with st.expander('Why this result?  ·  Warning indicators and report',expanded=True):
             evidence(ss.latest)
     elif page=='Overview':
@@ -203,6 +205,83 @@ elif page=='Threat analysis':
                 st.info('Choose another term. A comparison needs some remaining text.')
         else: scores(out)
         evidence(out)
+
+elif page in investigation:
+    from clues import SAMPLE, analyse, summary
+    import plotly.graph_objects as graph
+    hero(page, 'Explore clues in the latest SMS. The sender’s physical location is unknown.')
+    with st.container(key='play'):
+        st.caption('Use fictional or redacted text. For phone analysis include an international prefix. This public app processes the text on its server.')
+        if st.button('Try Nagpur delivery example',icon=':material/science:'):
+            ss.geo_input=SAMPLE
+            demo(SAMPLE)
+        if 'geo_input' not in ss: ss.geo_input=ss.get('source','') if 'latest' in ss else ''
+        typed=st.text_area('Message for investigation',key='geo_input',max_chars=10000,height=98)
+        if st.button('Investigate message',type='primary',icon=':material/manage_search:'):
+            demo(typed)
+    if 'latest' not in ss:
+        st.info('Start with the fictional example or enter a redacted message.')
+        st.stop()
+    if typed!=ss.source:
+        st.info('Select Investigate message to update the results for this edit.')
+        st.stop()
+    domains,phones,points=analyse(ss.source)
+    regions=summary(points)
+    tiles([('Place names',sum(p['Source']=='Text' for p in points)),('Phone numbers',len(phones)),('Hosts',len(domains)),('Regions',len(regions))])
+    if len(regions)>1:
+        st.warning('Multiple regions appear in the clues. Check each source separately. International services and domain choices can explain a mismatch.')
+    if page=='Geographic intelligence':
+        st.subheader('Geographic clues')
+        st.caption('Colour shows the number of distinct clues in this SMS. A match can be ambiguous. This map does not show incident rates or a sender’s location.')
+        if points:
+            choice=choose('Filter by source',['All','Text','Phone','Domain'],'geo_filter')
+            shown=[p for p in points if choice=='All' or p['Source']==choice]
+            if shown:
+                d=pd.DataFrame(summary(shown))
+                fig=graph.Figure(graph.Choropleth(locations=d.ISO.tolist(),z=d.Clues.tolist(),text=d.Country.tolist(),
+                    colorscale=[[0,'#30335c'],[.45,'#7972e2'],[1,'#63efd1']],zmin=0,zmax=max(int(d.Clues.max()),2),
+                    marker_line_color='#a7c2e0',colorbar=dict(title='Clues',dtick=1,len=.6),
+                    hovertemplate='%{text} · %{z} clues<extra></extra>'))
+                fig.update_geos(showframe=False,showcoastlines=False,showcountries=True,countrycolor='#39425b',
+                    showland=True,landcolor='#232d45',bgcolor='#101523',projection_type='natural earth')
+                chart(fig.update_layout(height=410))
+                st.dataframe(pd.DataFrame(shown).drop(columns='ISO'),hide_index=True,use_container_width=True)
+            else: st.info('No geographic clues from this source.')
+        else: st.info('No supported place names, international numbers or country suffixes were found. No location inferred.')
+        st.caption('Names use a local GeoNames dictionary of countries and selected cities. Common words and places with the same name can lead to false matches.')
+    elif page=='URL & phone intelligence':
+        st.subheader('Domain inspection')
+        st.caption('Links are displayed with [.] and never opened. A suffix can suggest a registry region. Hosting country and destination behind shortened links are unknown.')
+        if domains: st.dataframe(pd.DataFrame(domains).drop(columns='cc'),hide_index=True,use_container_width=True)
+        else: st.info('No supported web addresses detected.')
+        st.subheader('Phone numbering clues')
+        st.caption('Only recognised international numbers beginning with + are considered. Area hints reflect numbering metadata and can be outdated. No calls or lookups to outside services.')
+        if phones: st.dataframe(pd.DataFrame(phones).drop(columns='cc'),hide_index=True,use_container_width=True)
+        else: st.info('No recognised international phone numbers.')
+        st.caption('Structural flags do not establish fraud. Absence of flags cannot establish safety.')
+    else:
+        st.subheader('Investigation report')
+        out=ss.latest
+        info={'scan_utc':ss.history[-1]['time_utc'],'prediction':names.get(out['label'],'Unclassified'),
+              'model':m['winner'],'scores':out['probabilities'],'warning_rules':out['warnings'],
+              'region_clues':regions,'evidence_sources':sorted(set(p['Source'] for p in points)),
+              'domain_flags':sorted(set(d['Observations'] for d in domains)),
+              'phone_count':len(phones),'host_count':len(domains),'sender_location':'Unknown',
+              'limitations':'Clues can be ambiguous. Class scores are uncalibrated. Verify independently.'}
+        st.caption('Exports include country names and counts. They omit message text, full numbers, hostnames, URLs and city names.')
+        lines=['CyberShield AI | SMS investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+m['winner']]
+        lines.extend(f'{names[k]}  {v:.1%}' for k,v in out['probabilities'].items())
+        lines.extend(['','Rule matches  '+(', '.join(out['warnings']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
+        lines.extend(f"{row['Country']}  ·  {row['Clues']} clues" for row in regions)
+        lines.extend(['','Sender location unknown',info['limitations']])
+        report='\n'.join(lines)
+        st.text(report)
+        a,b=st.columns(2)
+        a.download_button('Download text report',report,'CyberShield-report.txt','text/plain',use_container_width=True)
+        b.download_button('Download JSON',json.dumps(info,indent=2),'CyberShield-report.json','application/json',use_container_width=True)
+    for col,dest in zip(st.columns(2),[x for x in investigation if x!=page]):
+        col.button(dest+'  ↗',on_click=go,args=(dest,),use_container_width=True)
+    st.caption('Geographic data © GeoNames (CC BY 4.0) · Phone metadata via libphonenumber')
 
 elif page=='Model analytics':
     hero('Model analytics','Compare validation results or inspect the 25 errors from the held-out test set.')

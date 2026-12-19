@@ -55,3 +55,6 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 [data-testid=stSidebar] .stButton button{justify-content:flex-start!important}
 [data-testid=stSidebar] [data-testid=stButton] button>div{justify-content:flex-start;width:100%}
 @media(min-width:1100px){.st-key-output{min-height:425px}}
+[data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:3px}
+[data-testid=stSidebar] .stButton button{min-height:36px;padding:0 8px}
+[data-testid=stSidebar] .stButton button p{font-size:14px}
