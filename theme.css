@@ -58,3 +58,12 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 [data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:3px}
 [data-testid=stSidebar] .stButton button{min-height:36px;padding:0 8px}
 [data-testid=stSidebar] .stButton button p{font-size:14px}
+
+.route{border:1px solid #284859;background:linear-gradient(120deg,#102e37,#181e35);padding:14px 16px;border-radius:14px;color:#cad7ea;font-size:14px;line-height:1.6}
+.route small{color:#79efd8;letter-spacing:1.5px;font:600 11px monospace}
+.route b{color:#fff;font-size:17px}
+.tiles b{overflow-wrap:anywhere}
+@media(max-width:600px){.tiles b{font-size:18px}}
+.priority{background:#11182b;border-radius:14px;border:1px solid #29334b;padding:16px 18px}
+.priority div{height:9px;display:flex;gap:4px;overflow:hidden;border-radius:8px}
+.priority aside{display:flex;gap:12px 32px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:600}

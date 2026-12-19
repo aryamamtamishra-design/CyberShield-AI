@@ -95,7 +95,10 @@ def record(sender_key='sender_input'):
     if sender_key: ss[sender_key]=''
     out['places']=mentions(ss.message)
     ss.geo_input=ss.message
-    row={'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    from triage import assess
+    topic,level,why=assess(ss.message,out)
+    out['review']=(topic,level,why)
+    row={'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
          'sender_location':'Unknown','numbering_country':out['plan'][0],
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
@@ -119,6 +122,8 @@ def run_geo():
     record("geo_sender")
 
 def clear():
+    ss.pop('batch',None)
+    ss.upload_id=ss.get('upload_id',0)+1
     for k in ('sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
@@ -162,15 +167,18 @@ def evidence(out):
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
     st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
-    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
+    for group,links in [('Workspace',[('Overview','space_dashboard'),('Message scanner','document_scanner'),('Review queue','assignment'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',list(zip(investigation,['public','contact_phone','description']))),('Insights',[('Model analytics','monitoring'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v2.2  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v2.3  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
-if page in ['Overview','Message scanner']:
+if page=='Review queue':
+    from queue_ui import queue_page
+    queue_page(hero,tiles,classify,names,demo,go)
+elif page in ['Overview','Message scanner']:
     hero('SMS threat scanner' if page=='Overview' else page,'Check an English message for spam or phishing and explore the signals behind its score.')
     if page=='Overview':
         tiles([('Test accuracy',f"{t['accuracy']:.2%}"),('Macro F1',f"{t['macro avg']['f1-score']:.2%}"),('Phishing recall',f"{t['smishing']['recall']:.2%}"),('Test messages','870')])
@@ -188,7 +196,11 @@ if page in ['Overview','Message scanner']:
         if ss.get('issue'): st.warning(ss.issue)
     with right, st.container(key='output'):
         st.subheader('Scan result')
-        if 'latest' in ss: scores(ss.latest)
+        if 'latest' in ss:
+            scores(ss.latest)
+            if 'review' in ss.latest:
+                topic,level,why=ss.latest['review']
+                st.markdown(f'<div class="route"><small>RULE-BASED REVIEW</small><br><b>{level} · {topic}</b><br>{why}</div>',unsafe_allow_html=True)
         else:
             st.markdown('<div class="standby"><div class="radar"></div><b>Ready to scan</b>Choose Bank alert to see a phishing example.</div>',unsafe_allow_html=True)
     if 'latest' in ss:
@@ -197,6 +209,7 @@ if page in ['Overview','Message scanner']:
         with st.expander('Why this result?  ·  Warning indicators and report',expanded=True):
             evidence(ss.latest)
     elif page=='Overview':
+        st.button('Review multiple messages  ·  CSV or 8 examples',icon=':material/assignment:',on_click=go,args=('Review queue',),use_container_width=True)
         st.subheader('Explore the model')
         for c,(label,dest) in zip(st.columns(3),[('Compare two messages','Compare messages'),('Explore prediction errors','Model analytics'),('Inspect training data','Dataset insights')]):
             c.button(label+'  ↗',use_container_width=True,on_click=go,args=(dest,))
@@ -319,11 +332,13 @@ elif page in investigation:
               'model':m['winner'],'scores':out['probabilities'],'warning_rules':out['warnings'],
               'region_clues':regions,'evidence_sources':sorted(set(p['Source'] for p in points)),
               'domain_flags':sorted(set(d['Observations'] for d in domains)),
+              'review':{k:ss.history[-1].get(k) for k in ('topic','priority','reason')},
               'numbering_country':ss.history[-1].get('numbering_country','Unknown'),
               'phone_count':len(phones),'host_count':len(domains),'sender_location':'Unknown',
               'limitations':'Clues can be ambiguous. Class scores are uncalibrated. Verify independently.'}
         st.caption('Exports include country names and counts. They omit message text, full numbers, hostnames, URLs and city names.')
         lines=['CyberShield AI | SMS investigation report',info['scan_utc'],'','Prediction  '+info['prediction'],'Model  '+m['winner']]
+        lines.append('Rule-based review  '+ ' · '.join(str(v) for v in info['review'].values()))
         lines.extend(f'{names[k]}  {v:.1%}' for k,v in out['probabilities'].items())
         lines.extend(['','Rule matches  '+(', '.join(out['warnings']) or 'None'),f'Phones  {len(phones)}   /   Hosts  {len(domains)}','Domain checks  '+(', '.join(info['domain_flags']) or 'None'),'Sources  '+(', '.join(info['evidence_sources']) or 'None')])
         lines.extend(f"{row['Country']}  ·  {row['Clues']} clues" for row in regions)
