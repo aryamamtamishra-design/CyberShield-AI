@@ -10,6 +10,13 @@ button,select{pointer-events:auto;border-radius:10px;border:1px solid #36516e;ba
 button:hover,button[aria-pressed=true]{border-color:#65efdc;color:#65efdc}select{max-width:48%}
 small{font-size:12px;color:#c0d0ec;background:#09142cbd;padding:5px;border-radius:6px}
 @media(max-width:580px){header,footer{left:7px;right:7px}small{display:none}b{font-size:10px;letter-spacing:1px}select{max-width:56%}button{padding:7px 10px}}
+main.compact{height:286px}
+.compact header,.compact footer{left:10px;right:10px}
+.compact header{top:9px}.compact footer{bottom:8px;justify-content:center}
+.compact small{display:none}
+.compact button,.compact select{min-height:30px;font-size:12px;padding:5px 10px}
+.compact b{font-size:10px;letter-spacing:1px}
+.compact canvas{touch-action:pan-y}
 </style>
 <main><canvas tabindex="0" aria-label="Interactive Earth. Drag or use arrow keys to rotate. Use plus and minus to zoom."></canvas>
 <header><b>◉ &nbsp; __TITLE__</b><select aria-label="Focus globe"></select></header>
@@ -22,18 +29,18 @@ small{font-size:12px;color:#c0d0ec;background:#09142cbd;padding:5px;border-radiu
 const pts=__POINTS__,c=document.querySelector('canvas'),ctx=c.getContext('2d'),sel=document.querySelector('select'),spin=document.querySelector('#spin');
 const image=new Image(),surface=document.createElement('canvas'),s=surface.getContext('2d'),D=Math.PI/180,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 let tex,lat,lon,zoom,drag=null,auto=false,frame=0,prev=0,R,W,H;
-sel.add(new Option('All markers','-1'));
+sel.hidden=!pts.length;sel.add(new Option('All markers','-1'));
 pts.forEach(([name],i)=>sel.add(new Option(name,i)));
 function animate(on){auto=on;spin.textContent=on?'Pause':'Rotate';spin.setAttribute('aria-pressed',String(on));refresh()}
 function focusPoint(i){animate(false);sel.value=String(i);let p=pts[Math.max(i,0)]||['',21,79];lat=p[1];lon=p[2];zoom=i<0?1:2.4;refresh()}
 function refresh(){if(!frame&&tex)frame=requestAnimationFrame(draw)}
 function draw(t){
- frame=0;if(auto){lon+=Math.min(60,t-prev)*.009}prev=t;
+ frame=0;if(auto && t-prev<40){refresh();return}if(auto){lon+=Math.min(60,t-prev)*.009}prev=t;
  W=c.clientWidth;H=c.clientHeight;if(!W||!H)return;
  const scale=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(W*scale)||c.height!==Math.round(H*scale)){c.width=Math.round(W*scale);c.height=Math.round(H*scale)}
  ctx.setTransform(scale,0,0,scale,W*scale/2,H*scale/2);ctx.clearRect(-W/2,-H/2,W,H);
  for(let i=1;i<340;i++){ctx.fillStyle='rgba(175,215,255,'+(.16+(i%9)/18)+')';ctx.fillRect(((i*i*31.27)%W)-W/2,((i*97.123)%H)-H/2,i%7?1:1.8,1.3)}
- R=Math.min(W*.44,H*.405)*zoom;
+ R=Math.min(W*.44,H*(H<300 ? .353 : .405))*zoom;
  const glow=ctx.createRadialGradient(0,0,R*.97,0,0,R*1.24);glow.addColorStop(0,'#60ccff');glow.addColorStop(.17,'#208cff55');glow.addColorStop(1,'#0874ff00');ctx.fillStyle=glow;ctx.fillRect(-W/2,-H/2,W,H);
  const a=Math.sin(lat*D),b=Math.cos(lat*D),res=(drag||auto) ? .76 :Math.min(scale,1.55);
  const w=Math.ceil(Math.min(W,2*R)*res),h=Math.ceil(Math.min(H,2*R)*res);
@@ -77,6 +84,7 @@ c.onkeydown=e=>{let delta={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowDown:[0,-8],Ar
 document.querySelector('#more').onclick=()=>magnify(1.4);document.querySelector('#less').onclick=()=>magnify(1/1.4);
 document.querySelector('#reset').onclick=()=>focusPoint(-1);spin.onclick=()=>animate(!auto);sel.onchange=()=>focusPoint(+sel.value);
 new ResizeObserver(refresh).observe(c);
-image.onload=()=>{surface.width=2048;surface.height=1024;s.drawImage(image,0,0);tex=s.getImageData(0,0,2048,1024).data;focusPoint(-1)};
+image.onload=()=>{surface.width=2048;surface.height=1024;s.drawImage(image,0,0);tex=s.getImageData(0,0,2048,1024).data;focusPoint(-1);
+if(!pts.length && !matchMedia('(prefers-reduced-motion: reduce)').matches)animate(true)};
 image.src='data:image/jpeg;base64,__IMAGE__';
 </script></html>

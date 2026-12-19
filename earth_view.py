@@ -13,15 +13,20 @@ def template():
     image = base64.b64encode((ROOT/'earth.jpg').read_bytes()).decode('ascii')
     return (ROOT/'globe.html').read_text(encoding='utf8').replace('__IMAGE__',image)
 
-def globe(points, *, countries=False):
+def globe(points, *, countries=False, compact=False):
     import streamlit as st
     if hasattr(st,"iframe"):
         html=st.iframe
     else:
         from streamlit.components.v1 import html
     title = 'COUNTRY CLUES' if countries else 'PLACE MENTIONS'
+    if not points:
+        title='EARTH VIEW'
     payload = json.dumps(points, ensure_ascii=True, allow_nan=False).replace('<',r'\u003c')
-    html(template().replace('__TITLE__',title).replace('__POINTS__',payload),height=470)
+    source=template().replace('__TITLE__',title).replace('__POINTS__',payload)
+    if compact:
+        source=source.replace('<main>', '<main class="compact">')
+    html(source,height=292 if compact else 470)
 
 @lru_cache(maxsize=1)
 def anchors():

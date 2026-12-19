@@ -67,3 +67,8 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 .priority{background:#11182b;border-radius:14px;border:1px solid #29334b;padding:16px 18px}
 .priority div{height:9px;display:flex;gap:4px;overflow:hidden;border-radius:8px}
 .priority aside{display:flex;gap:12px 32px;flex-wrap:wrap;margin-top:12px;font-size:14px;font-weight:600}
+
+.st-key-earth_header .hero{min-height:286px;padding:clamp(16px,2vw,32px);display:flex;flex-direction:column;justify-content:center;margin:0;background:radial-gradient(ellipse at 95% 120%,#2b6c8155,transparent 60%),linear-gradient(125deg,#1c2144,#15172f)}
+.st-key-earth_header .hero p{max-width:100%;line-height:1.5}
+.st-key-earth_header h1{font-size:clamp(27px,2.7vw,41px);overflow-wrap:anywhere}
+@media(max-width:760px){.st-key-earth_header .hero{min-height:0;padding:16px 20px}.st-key-earth_header .hero p{font-size:14px}}

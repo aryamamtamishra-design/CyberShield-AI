@@ -17,18 +17,17 @@ def go(name):
     ss.page=name
 
 def hero(title,subtitle):
-    art="""<svg class="art" viewBox="0 0 260 220" aria-hidden="true">
-    <defs><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#c4fff4"/><stop offset=".4" stop-color="#639def"/><stop offset="1" stop-color="#9664ff"/></linearGradient></defs>
-    <g class="orbit" fill="none" stroke="#90baff" stroke-opacity=".35">
-    <circle cx="130" cy="110" r="78"/><circle cx="130" cy="110" r="102" stroke-dasharray="3 7"/>
-    <circle cx="208" cy="110" r="5" fill="#7affdf"/><circle cx="28" cy="110" r="3" fill="white"/></g>
-    <ellipse cx="130" cy="110" rx="125" ry="37" stroke="#80fff2" stroke-opacity=".48" fill="none" transform="rotate(-24 130 110)"/>
-    <path d="M130 46L185 68V105Q185 148 130 178Q75 148 75 105V68Z" fill="#47349b" transform="translate(6 4)"/>
-    <path d="M130 46L185 68V105Q185 148 130 178Q75 148 75 105V68Z" fill="url(#glass)" stroke="#cbfff5" stroke-width="2"/>
-    <path d="M130 59L173 77V105Q173 139 130 164Q87 139 87 105V77Z" fill="#192759"/>
-    <path d="M130 59L173 77V105Q173 139 130 164Z" fill="#313982"/>
-    <path d="M109 108L124 123L153 91" fill="none" stroke="#82ffe1" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/></svg>"""
-    st.markdown(f'<div class="hero"><small>CYBERSHIELD AI &nbsp; / &nbsp; {page.upper()}</small><h1>{title}</h1><p>{subtitle}</p>{art}</div>',unsafe_allow_html=True)
+    points=[]
+    if page in ('Overview','Message scanner','Threat analysis',*investigation):
+        current=page not in investigation or ss.get('geo_input',ss.get('source'))==ss.get('source')
+        if current:
+            points=[(city,lat,lon) for city,_,lat,lon in (ss.get('latest',{}).get('places') or []) if lat is not None]
+    with st.container(key='earth_header'):
+        left,right=st.columns([1.1,1],gap='small')
+        with left:
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD AI &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+        with right:
+            globe(points,compact=True)
 
 def tiles(items):
     body=''.join(f'<div><span>{i:02}</span><small>{escape(k)}</small><b>{escape(str(v))}</b></div>' for i,(k,v) in enumerate(items,1))
@@ -76,7 +75,8 @@ def location_panel(out):
             st.write('  •  '.join(f'{place}, {state}' for place,state,_,_ in places))
             rows=[p for p in places if p[2] is not None]
             if rows:
-                globe([(city,lat,lon) for city,_,lat,lon in rows])
+                if st.toggle('Show large Earth view',key='large_'+page):
+                    globe([(city,lat,lon) for city,_,lat,lon in rows])
             st.caption('Up to 12 matches from selected towns and cities. Ambiguous names have no pin. Data © [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)')
         else:
             st.caption('No supported Indian place name found in this message.')
@@ -172,7 +172,7 @@ with st.sidebar:
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v2.3  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v2.4  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page=='Review queue':
