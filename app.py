@@ -138,7 +138,7 @@ def clear():
         if key.startswith('lab_') and key!='lab_rev':ss.pop(key,None)
     ss.pop('batch',None)
     ss.upload_id=ss.get('upload_id',0)+1
-    for k in ('mail_rows','mail_mode','voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
+    for k in ('mail_rows','mail_mode','mail_text','mail_source','mail_rev','voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
         ss.pop(k,None)
     ss.history=[]
     ss.pop("filter",None)

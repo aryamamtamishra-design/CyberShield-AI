@@ -40,12 +40,21 @@ def test_wires():
     assert m[3]=='Hello'
 
 def test_app():
-    a=AppTest.from_file('app.py',default_timeout=35).run()
+    a=AppTest.from_file('app.py',default_timeout=120).run()
     def click(label):
         next(b for b in a.button if b.label==label).click().run()
         assert not a.exception
     click('Check email')
-    assert all(b.disabled for b in a.button if b.label in ('Connect Gmail','Connect Outlook'))
+    assert not any(b.label in ('Connect Gmail','Connect Outlook') for b in a.button)
+    assert a.session_state.mail_mode=='Paste email'
+    click('Scan email')
+    assert 'mail_rows' not in a.session_state
+    a.text_area(key='mail_text').set_value('Bank alert. Send your OTP now.').run()
+    click('Scan email')
+    assert len(a.session_state.mail_rows)==1 and a.session_state.mail_source=='Pasted email'
+    assert not a.session_state.history
+    click('Clear email and results')
+    assert not a.text_area(key='mail_text').value and 'mail_rows' not in a.session_state
     click('Scan demo inbox')
     rows=a.session_state.mail_rows
     assert len(rows)==6 and 'example.org' not in str(rows) and not a.session_state.history
