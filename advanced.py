@@ -234,9 +234,12 @@ def page(hero,go,model):
     a.markdown('**Fictional demo · 10 complaints**' if demo else f'**Investigation Lab · {batch.total:,} uploaded complaints**')
     a.caption('Import a redacted CSV in the Lab to replace this example.' if demo else 'Session only · Clear Lab to remove this batch and its search index.')
     b.button('Open Lab',on_click=go,args=('Investigation Lab',),width='stretch')
-    view=st.radio('Analysis',['Ask assistant','Similar messages','Connected groups'],horizontal=True,key='lab_advanced',label_visibility='collapsed')
+    view=st.radio('Analysis',['Ask assistant','Similar messages','Connected groups','3D network'],horizontal=True,key='lab_advanced',label_visibility='collapsed')
     with st.container(border=True):
         if view=='Ask assistant':assistant(batch,demo)
         elif view=='Similar messages':similarity(batch,demo)
-        else:groups(batch)
+        elif view=='Connected groups':groups(batch)
+        else:
+            from network3d import explorer
+            explorer(batch)
     st.caption('Human review required. Shared wording and connections alone cannot establish identity or fraud.')

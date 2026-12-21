@@ -25,7 +25,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 9.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 11.0 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -191,7 +191,7 @@ with st.sidebar:
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v9.0  ·  Recent scans · {len(ss.history)}')
+    st.caption(f'Arya Mishra  ·  v11.0  ·  Recent scans · {len(ss.history)}')
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page=='Investigation Lab':
