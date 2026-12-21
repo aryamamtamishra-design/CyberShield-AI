@@ -1,12 +1,12 @@
 """Investigator-only case review with verified Google identity. Fail closed."""
-import io,time,textwrap
+import io,time,textwrap,math
 from datetime import datetime,timezone
 
 def allowed(claims,emails):
-    return (isinstance(emails,(list,tuple)) and bool(claims.get('sub'))
+    return (isinstance(emails,(list,tuple)) and isinstance(claims.get('sub'),str) and bool(claims['sub'].strip())
             and claims.get('iss') in ('accounts.google.com','https://accounts.google.com')
-            and claims.get('email_verified') is True and bool(claims.get('email'))
-            and isinstance(claims.get('exp'),(float,int)) and claims['exp']>time.time()
+            and claims.get('email_verified') is True and isinstance(claims.get('email'),str) and bool(claims['email'].strip())
+            and isinstance(claims.get('exp'),(float,int)) and math.isfinite(claims['exp']) and claims['exp']>time.time()
             and claims['email'].casefold() in {x.strip().casefold() for x in emails if isinstance(x,str)})
 
 def report_pdf(info,decision=None):
@@ -53,7 +53,9 @@ def review_panel(hero,go,clear):
         emails=st.secrets.get('investigators',{}).get('emails',[])
     except (FileNotFoundError,KeyError):
         cfg={};emails=[]
-    if not emails or not all(cfg.get(k) for k in ('client_id','client_secret','server_metadata_url')) or not all(auth.get(k) for k in ('cookie_secret','redirect_uri')):
+    if (cfg.get('server_metadata_url')!='https://accounts.google.com/.well-known/openid-configuration'
+            or not isinstance(emails,(list,tuple)) or not emails
+            or not all(cfg.get(k) for k in ('client_id','client_secret','server_metadata_url')) or not all(auth.get(k) for k in ('cookie_secret','redirect_uri'))):
         st.warning('Investigator workspace locked. The owner must configure Google sign-in and approved email addresses in Streamlit Secrets.')
         st.caption('The public demo remains available for fictional and redacted data only.')
         return
@@ -69,7 +71,8 @@ def review_panel(hero,go,clear):
         return
     ss=st.session_state
     st.success('Verified investigator session')
-    if not ss.get('report_info') or 'latest' not in ss:
+    if (not ss.get('report_info') or 'latest' not in ss or not ss.get('history')
+            or ss.report_info.get('scan_utc')!=ss.history[-1]['time_utc']):
         st.info('Open Investigation reports after scanning a message, then return here to review it.')
         st.button('Open investigation reports',on_click=go,args=('Investigation reports',))
         return

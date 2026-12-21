@@ -53,7 +53,7 @@ def mail_page(hero,tiles,classify,names,clear):
                 run('Fictional demo',lambda:DEMO)
         elif mode=='Upload file':
             st.caption('Choose a redacted .eml file up to 500 KB. The full file reaches this server. We check headers and the first 1,000 body characters. Attachments are skipped.')
-            f=st.file_uploader('Saved email (.eml)',type=['eml'],key='mailfile'+str(ss.get('mail_rev',0)),on_change=forget)
+            f=st.file_uploader('Saved email (.eml)',max_upload_size=1,type=['eml'],key='mailfile'+str(ss.get('mail_rev',0)),on_change=forget)
             if f and f.size>500000:st.error('File exceeds 500 KB.')
             elif f and st.button('Scan email file',type='primary'):run('Saved email',lambda:[parse_eml(f.getvalue())])
         elif mode=='Connect inbox':

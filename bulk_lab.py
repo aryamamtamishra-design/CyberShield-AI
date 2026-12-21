@@ -94,6 +94,9 @@ class Batch:
             w.writerow([f'C{i:03}',t,p,s,c,'' if v is None else f'{v/100:.2f}',tags or ''])
         return out.getvalue().encode('utf-8-sig')
 
+from runtime_guard import IMPORTS,limited
+
+@limited(IMPORTS)
 def ingest(f,model,progress=lambda n:None):
     start=perf_counter()
     batch=Batch()

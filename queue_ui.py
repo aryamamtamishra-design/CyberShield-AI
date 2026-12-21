@@ -27,7 +27,7 @@ def queue_page(hero,tiles,classify,names,demo,go):
     b.download_button('Sample CSV',pd.DataFrame({'message':DEMO}).to_csv(index=False),'sample_sms.csv','text/csv',use_container_width=True)
     c.button('Clear batch',on_click=erase,disabled='batch' not in ss,use_container_width=True)
     with st.expander('Upload CSV · up to 100 messages'):
-        f=st.file_uploader('One UTF-8 column named message · 500 KB maximum',type=['csv'],key='intake_'+str(ss.get('upload_id',0)))
+        f=st.file_uploader('One UTF-8 column named message · 500 KB maximum',max_upload_size=1,type=['csv'],key='intake_'+str(ss.get('upload_id',0)))
         if f is not None:
             try:
                 if f.size>512000: raise ValueError('File exceeds 500 KB.')

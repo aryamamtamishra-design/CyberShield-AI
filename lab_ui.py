@@ -1,6 +1,6 @@
 """Optional workspace. The main scanner and its history are never mutated."""
 from collections import Counter
-import math,json
+import math,json,sqlite3
 import pandas as pd
 import streamlit as st
 from lab import (build,demo_csv,links_for,summary,amount,money,pdf,STATES,PRIORITIES)
@@ -151,7 +151,7 @@ def page_ui(hero,tiles,classify,model):
                     if 'lab_example' in ss:ss.pop('lab_example').close()
                     for k in ('lab_question','lab_anchor','lab_advanced','lab_cutoff'):ss.pop(k,None)
                 except ValueError as exc:st.error(str(exc))
-                except OSError:st.error('Import interrupted. Try a smaller file.')
+                except (OSError,sqlite3.Error,MemoryError):st.error('Import interrupted. Try a smaller file.')
                 finally:bar.empty()
         with st.expander('CSV format and privacy'):
             st.write('Required column • message (up to 2,000 characters). Optional columns • city, loss_inr, phone, upi, email, domain. Use one row per complaint and reuse fictional identifiers consistently. Reported losses must be in rupees without commas. Empty amounts are unknown.')

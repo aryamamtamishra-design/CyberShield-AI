@@ -9,6 +9,9 @@ from html import escape
 from earth_view import globe, country_points
 st.markdown('<style>'+(ROOT/'theme.css').read_text()+'</style>',unsafe_allow_html=True)
 ss=st.session_state
+from runtime_guard import expire_idle, purge, clear_history, invalidate_result
+if expire_idle(ss):
+    st.info('Session data cleared after 30 minutes of inactivity. Start a new scan.')
 ss.setdefault('history',[])
 ss.setdefault('page','Overview')
 page=ss.page
@@ -25,7 +28,7 @@ def hero(title,subtitle):
     with st.container(key='earth_header'):
         left,right=st.columns([1.1,1],gap='small')
         with left:
-            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 11.1 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="hero"><small>CYBERSHIELD &nbsp; 11.2 &nbsp; / &nbsp; {escape(page.upper())}</small><h1>{escape(title)}</h1><p>{escape(subtitle)}</p></div>',unsafe_allow_html=True)
         with right:
             globe(points,compact=True)
 
@@ -48,7 +51,7 @@ examples = {
     'Bank alert': 'Your bank account will be blocked. Verify your OTP immediately.',
 }
 ss = st.session_state
-names = {'ham':'Legitimate', 'spam':'Spam', 'smishing':'SMS phishing'}
+names = {'ham':'Lower signal', 'spam':'Spam', 'smishing':'SMS phishing'}
 from india_model import enrich,EXAMPLES
 from investigator import review_panel,report_pdf
 names.update(scam='Possible scam',other='Lower signal')
@@ -90,10 +93,7 @@ def location_panel(out):
 
 
 def record(sender_key='sender_input'):
-    ss.pop('report_info',None)
-    ss.pop('latest',None)
-    ss.pop('source',None)
-    ss.pop('issue',None)
+    invalidate_result(ss)
     if not ss.message.strip():
         ss.issue='Enter a message or try an example.'
         return
@@ -106,7 +106,7 @@ def record(sender_key='sender_input'):
     from triage import assess
     topic,level,why=assess(ss.message,out)
     out['review']=(topic,level,why)
-    row={'source':'Text','language':out['language'],'model':model_name(out),'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    row={'source':'Text','language':out['language'],'model':model_name(out),'topic':topic,'priority':level,'reason':why,'time_utc':datetime.now(timezone.utc).isoformat(timespec='microseconds'),
          'sender_location':'Unknown','numbering_country':out['plan'][0],
          'class':out['label'],'score':max(out['probabilities'].values(),default=None),
          'indicators':'; '.join(out['warnings'])}
@@ -131,17 +131,7 @@ def run_geo():
     record("geo_sender")
 
 def clear():
-    if 'lab_store' in ss:ss.lab_store.close()
-    if 'lab_example' in ss:ss.lab_example.close()
-    ss.lab_rev=ss.get('lab_rev',0)+1
-    for key in list(ss):
-        if key.startswith('lab_') and key!='lab_rev':ss.pop(key,None)
-    ss.pop('batch',None)
-    ss.upload_id=ss.get('upload_id',0)+1
-    for k in ('mail_rows','mail_mode','mail_text','mail_source','mail_rev','voice_token','voice_origin','voice_words','media_token','ocr_edit','media_result','report_info','force_india','sender_input','geo_sender','geo_input','source','message','latest','issue','comparison','left_sms','right_sms'):
-        ss.pop(k,None)
-    ss.history=[]
-    ss.pop("filter",None)
+    purge(ss)
 
 def scores(out):
     label=out['label']
@@ -185,14 +175,14 @@ def evidence(out):
 
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
-    st.markdown('<div class="brand"><span class="shield-mark" aria-hidden="true">◈</span><div>CyberShield <em>AI</em></div><small>v11.1</small></div>',unsafe_allow_html=True)
+    st.markdown('<div class="brand"><span class="shield-mark" aria-hidden="true">◈</span><div>CyberShield <em>AI</em></div><small>v11.2</small></div>',unsafe_allow_html=True)
     for group,links in [('Workspace',[('Overview','space_dashboard'),('Connected accounts','mail'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',[('Investigation Lab','science'),('Advanced Intelligence','psychology')]+list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
     st.markdown(f'<div class="side-meta"><span>Arya Mishra</span><span>Recent scans · {len(ss.history)}</span></div>',unsafe_allow_html=True)
-    st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
+    st.button('Clear session data',help='Removes all active scans, uploads and Lab cases from this session. This does not sign you out.',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page=='Investigation Lab':
     from lab_ui import page_ui
@@ -222,7 +212,7 @@ elif page=='Review queue':
     queue_page(hero,tiles,classify,names,demo,go)
 elif page in ['Overview','Message scanner']:
     if page=='Overview':
-        hero('Fraud screening','Review messages, emails, calls and payment links. Start with a fictional example or a redacted message.')
+        hero('Fraud screening','Public research demo. Use fictional or redacted messages only. Review all results before acting.')
     else:
         hero(page,'Scan English, Hindi, Marathi or Hinglish messages. Review the evidence behind each alert.')
     if page=='Overview':
@@ -240,8 +230,8 @@ elif page in ['Overview','Message scanner']:
         with st.expander('Hindi · Marathi · Hinglish examples'):
             for col,(lang,value) in zip(st.columns(3),EXAMPLES.items()):
                 col.button(lang,on_click=demo,args=(value,),use_container_width=True)
-        st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter a redacted SMS…',on_change=lambda: ss.pop('latest',None))
-        st.checkbox('Force India model',key='force_india',help='Overrides automatic script and keyword routing for missed Hinglish or mixed text.',on_change=lambda:ss.pop('latest',None))
+        st.text_area('Message to analyse',key='message',height=135,max_chars=10000,label_visibility='collapsed',placeholder='Enter a redacted SMS…',on_change=lambda: invalidate_result(ss))
+        st.checkbox('Force India model',key='force_india',help='Overrides automatic script and keyword routing for missed Hinglish or mixed text.',on_change=lambda:invalidate_result(ss))
         sender_field('sender_input')
         st.button('Analyse message',icon=':material/radar:',type='primary',on_click=record,use_container_width=True)
         st.caption('Server-side scan. Remove real OTPs, numbers and personal details.')
@@ -334,7 +324,7 @@ elif page in investigation:
         typed=st.text_area('Message for investigation',key='geo_input',max_chars=10000,height=98)
         sender_field('geo_sender')
         st.button('Investigate message',type='primary',icon=':material/manage_search:',on_click=run_geo)
-    if 'latest' not in ss:
+    if 'latest' not in ss or not ss.history:
         st.info('Start with the fictional example or enter a redacted message.')
         st.stop()
     if typed!=ss.source:
@@ -471,7 +461,7 @@ elif page=='Scan history':
         st.caption(f'Matching records · {len(d)}')
         st.dataframe(d.iloc[::-1],use_container_width=True,hide_index=True)
         st.download_button('Export filtered CSV',d.to_csv(index=False),'scan_history.csv','text/csv',disabled=d.empty)
-        st.button('Clear session history',on_click=clear)
+        st.button('Clear session history',on_click=lambda:clear_history(ss),help='Clear scan summaries and the current result. Lab cases are kept.')
 
 else:
     hero('Inside CyberShield AI','Arya Mishra  ·  Independent SMS screening prototype.')

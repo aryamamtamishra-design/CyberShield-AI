@@ -18,6 +18,9 @@ def picture(raw):
     except (OSError,Image.DecompressionBombError,UnidentifiedImageError) as e:
         raise ValueError('Invalid PNG or JPEG.') from e
 
+from runtime_guard import OCR,limited
+
+@limited(OCR)
 def ocr(im,lang):
     if lang not in ('eng','hin+eng','mar+eng','eng+hin+mar'):raise ValueError('Invalid language.')
     im=ImageOps.autocontrast(im.convert('L'))
@@ -25,7 +28,7 @@ def ocr(im,lang):
     if im.width<900 and im.height<1500: im=im.resize((2*im.width,2*im.height))
     try:
         p=subprocess.run(['tesseract','stdin','stdout','-l',lang,'--psm','6'],input=image_bytes(im),
-                         capture_output=True,timeout=14,env={**os.environ,'OMP_THREAD_LIMIT':'1'})
+                         capture_output=True,timeout=14,env={**{k:os.environ[k] for k in ('PATH','TESSDATA_PREFIX','LANG','SYSTEMROOT') if k in os.environ},'OMP_THREAD_LIMIT':'1'})
     except (OSError,subprocess.TimeoutExpired) as e:
         raise ValueError('OCR unavailable or timed out. Try a smaller crop or paste the text.') from e
     if p.returncode or b'Failed loading language' in p.stderr:
@@ -98,7 +101,7 @@ def page_ui(hero,demo,go):
     if not qr:
         langs={'English':'eng','Hindi + English':'hin+eng','Marathi + English':'mar+eng','Mixed scripts':'eng+hin+mar'}
         lang=langs[st.selectbox('OCR language',list(langs))]
-    f=st.file_uploader('PNG or JPEG · 5 MB maximum',type=['jpg','jpeg','png'],key=f"image_{qr}_{ss.get('upload_id',0)}")
+    f=st.file_uploader('PNG or JPEG · 5 MB maximum',max_upload_size=5,type=['jpg','jpeg','png'],key=f"image_{qr}_{ss.get('upload_id',0)}")
     if f and f.size>5000000: st.error('Image too large.');return
     raw=f.getvalue() if f else sample(qr)
     token=sha256(raw+lang.encode()+str(qr).encode()).hexdigest()

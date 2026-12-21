@@ -2,6 +2,7 @@
 import hashlib, io, json, math, re, tempfile, zipfile
 from pathlib import Path
 from threading import BoundedSemaphore
+from runtime_guard import capacity,Busy
 import numpy as np
 import streamlit as st
 
@@ -78,7 +79,7 @@ def voice_page(hero,go,demo):
     key=str(ss.get('upload_id',0))
     source=None
     if mode=='Upload audio':
-        source=st.file_uploader('Up to 60 seconds · 12 MB',type=['mp3','wav','ogg','flac'],key='clip_'+key)
+        source=st.file_uploader('Up to 60 seconds · 12 MB',max_upload_size=12,type=['mp3','wav','ogg','flac'],key='clip_'+key)
     elif mode=='Record':
         source=st.audio_input('Record up to 60 seconds',key='mic_'+key)
     if source and source.size>LIMIT: st.warning('Maximum file size is 12 MB.');return
@@ -101,11 +102,12 @@ def voice_page(hero,go,demo):
             if st.button('Transcribe audio',type='primary',icon=':material/graphic_eq:'):
                 try:
                     with st.spinner('Transcribing in English. First use loads the 40 MB recogniser…'):
-                        with SLOTS: result=decode(pcm,speech_model())
+                        with capacity(SLOTS): result=decode(pcm,speech_model())
                     if result:
                         ss.voice_words=result
                         ss.voice_origin='Vosk speech recognition'
                     else:st.warning('No words recognised. Enter or correct the text manually.')
+                except Busy as ex:st.warning(str(ex))
                 except Exception:
                     st.warning('Speech recognition is unavailable. The existing text is unchanged. Enter a transcript manually.')
     elif mode!='Paste transcript':
