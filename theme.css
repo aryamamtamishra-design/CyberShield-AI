@@ -74,11 +74,11 @@ h3{letter-spacing:-.6px;font-size:21px!important}
   --rail:12px; background:#0b1425;border-right:1px solid #223147;
   scrollbar-color:#32445e transparent;scrollbar-width:thin
 }
-[data-testid=stSidebar] [data-testid=stSidebarUserContent]{padding:0 0 16px;margin:0 16px}
+[data-testid=stSidebar] [data-testid=stSidebarUserContent]{padding:0 0 16px;margin:0 10px}
 [data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:2px}
 [data-testid=stSidebar] .brand{
   display:flex;align-items:center;gap:10px;font-size:20px;font-weight:750;
-  letter-spacing:-.6px;padding:0 5px 13px;color:#eef5ff;line-height:1.2;
+  letter-spacing:-.6px;padding:0 5px 10px;color:#eef5ff;line-height:1.2;
   border-bottom:1px solid #223147;flex-wrap:wrap
 }
 .brand .shield-mark{display:grid;place-items:center;background:#123739;color:var(--mint);
@@ -86,7 +86,7 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 .brand em{color:var(--mint);font-style:normal}
 .brand small{margin-left:auto;font:600 11px/1.5 monospace;color:#a9c2dc;letter-spacing:0}
 [data-testid=stSidebar] .kicker{
-  display:flex;align-items:center;gap:12px;margin:0;padding:15px var(--rail) 6px;
+  display:flex;align-items:center;gap:12px;margin:0;padding:10px var(--rail) 4px;
   color:#91a6c2;font:650 10.5px/15px system-ui;letter-spacing:1.55px;text-transform:uppercase
 }
 [data-testid=stSidebar] .kicker:after{content:"";height:1px;flex:1;background:#243349}
@@ -116,3 +116,4 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 .side-meta{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;
  padding:0 var(--rail) 7px;color:#9eb2ce;font-size:12px}
 @media(pointer:coarse){[data-testid=stSidebar] .stButton button{min-height:44px}}
+[data-testid=stSidebar] [data-testid=stMarkdown] [data-testid=stMarkdownContainer]:has(.brand,.kicker,.side-meta){margin-bottom:0}
