@@ -185,13 +185,13 @@ def evidence(out):
 
 investigation=['Geographic intelligence','URL & phone intelligence','Investigation reports']
 with st.sidebar:
-    st.markdown('<div class="brand"><span style="color:#66efd3;font-size:31px">◈</span><div>CyberShield <em>AI</em></div></div>',unsafe_allow_html=True)
+    st.markdown('<div class="brand"><span class="shield-mark" aria-hidden="true">◈</span><div>CyberShield <em>AI</em></div><small>v11.0</small></div>',unsafe_allow_html=True)
     for group,links in [('Workspace',[('Overview','space_dashboard'),('Connected accounts','mail'),('Message scanner','document_scanner'),('Voice screening','graphic_eq'),('Screenshot & QR','qr_code_scanner'),('Review queue','assignment'),('Campaign explorer','hub'),('Compare messages','compare_arrows'),('Threat analysis','policy')]),('Investigate',[('Investigation Lab','science'),('Advanced Intelligence','psychology')]+list(zip(investigation,['public','contact_phone','description']))+[('Investigator access','lock')]),('Insights',[('Model analytics','monitoring'),('India validation','fact_check'),('Dataset insights','database'),('Scan history','history'),('About project','info')])]:
         st.markdown(f'<div class="kicker">{group}</div>',unsafe_allow_html=True)
         for name,icon in links:
             st.button(name,icon=f':material/{icon}:',key='nav_'+icon,type='primary' if page==name else 'secondary',on_click=go,args=(name,),use_container_width=True)
     st.divider()
-    st.caption(f'Arya Mishra  ·  v11.0  ·  Recent scans · {len(ss.history)}')
+    st.markdown(f'<div class="side-meta"><span>Arya Mishra</span><span>Recent scans · {len(ss.history)}</span></div>',unsafe_allow_html=True)
     st.button('Clear session data',icon=':material/delete_sweep:',on_click=clear,use_container_width=True)
 
 if page=='Investigation Lab':

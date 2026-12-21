@@ -1,21 +1,10 @@
 :root{--mint:#66efd3;--ink:#0b0e19;--border:#2c3046;--dim:#a7afcd}
 [data-testid=stAppViewContainer],.stApp{background:radial-gradient(ellipse at 78% 0%,#191934,transparent 53%),var(--ink)}
-[data-testid=stSidebar]{background:#10121f;border-right:1px solid #26293e}
-[data-testid=stSidebar] [data-testid=stSidebarUserContent]{padding:1.6rem 1.2rem}
 .block-container{max-width:1250px;padding:4.3rem 3rem 4rem}
-.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:750;letter-spacing:-.8px;padding:0 8px 12px}
-.brand em{color:var(--mint);font-style:normal}
-.kicker,.brand small{color:#acb2ce;font:600 11px/1.5 monospace;letter-spacing:1.7px;text-transform:uppercase}
-.kicker{margin:8px 0 0 10px}
 .stButton button,.stDownloadButton button{border:1px solid #373c58;background:#1a1e31;border-radius:11px;min-height:42px;transition:background .16s,border .16s}
 .stButton button:hover,.stDownloadButton button:hover{border-color:var(--mint);color:var(--mint);background:#1a3038}
 .stButton button[kind=primary]{background:linear-gradient(110deg,#68efd1,#83cef9);color:#071923;border:none;font-weight:700}
 .stButton button[kind=primary]:hover{background:#a0ffe8;color:#041522}
-[data-testid=stSidebar] .stButton button{justify-content:flex-start;background:transparent;border:1px solid transparent;color:#bec4dc;padding:0 14px}
-[data-testid=stSidebar] .stButton button:hover{background:#22273a;color:white}
-[data-testid=stSidebar] .stButton button[kind=primary]{color:#80ffe2;background:linear-gradient(90deg,#184043,#172832);border:1px solid #285152}
-[data-testid=stSidebar] .stButton button p{font-size:15px}
-[data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:6px}
 .hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #3f4074;border-radius:22px;background:radial-gradient(ellipse at 82% 95%,#5058be88,transparent 45%),linear-gradient(120deg,#171934,#201b45 68%,#13354c);padding:24px 32px;margin-bottom:5px}
 .hero h1{color:white;font-size:clamp(28px,3vw,43px);letter-spacing:-1.6px;line-height:1.12;padding:10px 0 9px}
 .hero p{color:#ccd0ed;font-size:16px;margin:0;max-width:72%}
@@ -50,14 +39,8 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 @media(prefers-reduced-motion:reduce){.radar:after,.orbit,.track>div>div{animation:none}}
 @media(max-width:1050px){.block-container{padding-inline:1.25rem}.art{right:-45px;width:210px}.tiles{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.art{display:none}.hero{padding:20px}.hero p{max-width:100%}.st-key-output,.st-key-compose{min-height:0;padding:15px}.tiles div{padding:10px}}
-.kicker{margin:0;padding:10px 0 10px 12px}
 .tiles{padding:11px 0 16px}
-[data-testid=stSidebar] .stButton button{justify-content:flex-start!important}
-[data-testid=stSidebar] [data-testid=stButton] button>div{justify-content:flex-start;width:100%}
 @media(min-width:1100px){.st-key-output{min-height:425px}}
-[data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:3px}
-[data-testid=stSidebar] .stButton button{min-height:36px;padding:0 8px}
-[data-testid=stSidebar] .stButton button p{font-size:14px}
 
 .route{border:1px solid #284859;background:linear-gradient(120deg,#102e37,#181e35);padding:14px 16px;border-radius:14px;color:#cad7ea;font-size:14px;line-height:1.6}
 .route small{color:#79efd8;letter-spacing:1.5px;font:600 11px monospace}
@@ -84,6 +67,52 @@ h3{letter-spacing:-.6px;font-size:21px!important}
 .wave6{display:flex;align-items:center;gap:2px;height:96px;padding:10px 16px;border-radius:16px;background:radial-gradient(ellipse at center,#143c51,#0b1527)}
 .wave6 i{flex:1;border-radius:8px;background:linear-gradient(#a997ff,#68f5db)}
 .st-key-compose,.st-key-output,.st-key-play{background:linear-gradient(145deg,#111f34,#0d1728);border-color:#233a56}
-[data-testid=stSidebar]{background:#0b1425}
-[data-testid=stSidebar] .stButton button[kind=primary]{border-left:3px solid #6af4d9}
 @media(max-width:700px){.bench6{display:grid;grid-template-columns:1fr 1fr;font-size:12px}.st-key-entry6 button{min-height:40px}}
+
+/* Sidebar: one rail for icons and section titles, one for labels. */
+[data-testid=stSidebar]{
+  --rail:12px; background:#0b1425;border-right:1px solid #223147;
+  scrollbar-color:#32445e transparent;scrollbar-width:thin
+}
+[data-testid=stSidebar] [data-testid=stSidebarUserContent]{padding:0 0 16px;margin:0 16px}
+[data-testid=stSidebar] [data-testid=stVerticalBlock]{gap:2px}
+[data-testid=stSidebar] .brand{
+  display:flex;align-items:center;gap:10px;font-size:20px;font-weight:750;
+  letter-spacing:-.6px;padding:0 5px 13px;color:#eef5ff;line-height:1.2;
+  border-bottom:1px solid #223147;flex-wrap:wrap
+}
+.brand .shield-mark{display:grid;place-items:center;background:#123739;color:var(--mint);
+  width:32px;height:32px;font-size:25px;border:1px solid #285651;border-radius:10px}
+.brand em{color:var(--mint);font-style:normal}
+.brand small{margin-left:auto;font:600 11px/1.5 monospace;color:#a9c2dc;letter-spacing:0}
+[data-testid=stSidebar] .kicker{
+  display:flex;align-items:center;gap:12px;margin:0;padding:15px var(--rail) 6px;
+  color:#91a6c2;font:650 10.5px/15px system-ui;letter-spacing:1.55px;text-transform:uppercase
+}
+[data-testid=stSidebar] .kicker:after{content:"";height:1px;flex:1;background:#243349}
+[data-testid=stSidebar] .stButton button{
+  justify-content:flex-start;min-height:35px;padding:5px calc(var(--rail) - 1px);
+  background:transparent;color:#c6d3e6;border:1px solid transparent;border-radius:9px;
+  text-align:left;transition:color .15s,background-color .15s
+}
+[data-testid=stSidebar] .stButton button>div{width:100%;justify-content:flex-start}
+[data-testid=stSidebar] .stButton button [data-has-shortcut]{
+  display:grid;grid-template-columns:20px minmax(0,1fr);gap:11px;
+  width:100%;align-items:center;justify-items:start
+}
+[data-testid=stSidebar] .stButton [data-testid=stIconMaterial]{
+  display:grid;place-items:center;width:20px;height:20px;font-size:18px;color:#9eb2ce
+}
+[data-testid=stSidebar] .stButton button p{font-size:14px;line-height:20px;text-align:left;margin:0}
+[data-testid=stSidebar] .stButton button:hover{background:#192a41;color:#fff;border-color:#263c56}
+[data-testid=stSidebar] .stButton button[kind=primary]{
+  color:#86ffe7;background:linear-gradient(100deg,#143d43,#122835);
+  border-color:#225055;box-shadow:inset 3px 0 #66efd3
+}
+[data-testid=stSidebar] .stButton button[kind=primary] [data-testid=stIconMaterial],
+[data-testid=stSidebar] .stButton button:hover [data-testid=stIconMaterial]{color:inherit}
+[data-testid=stSidebar] .stButton button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+[data-testid=stSidebar] hr{margin:12px 0 9px;border-color:#223147}
+.side-meta{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;
+ padding:0 var(--rail) 7px;color:#9eb2ce;font-size:12px}
+@media(pointer:coarse){[data-testid=stSidebar] .stButton button{min-height:44px}}
